@@ -1,4 +1,4 @@
-package se.apps.arctic.prismat.presentation.discounts.components.filterbar
+package se.apps.arctic.prismat.presentation.components.filterbar
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
@@ -10,8 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.domain.model.FilterType
-import se.apps.arctic.prismat.domain.viewmodels.DiscountViewModel
 import se.apps.arctic.prismat.domain.viewmodels.FilterViewModel
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
@@ -50,7 +50,7 @@ fun FilterBar(
 @Preview(name = "Dark mode", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun FilterBarPreview() {
-    val fakeItems = DiscountViewModel.Testing.fakeList()
+    val fakeItems = TestData.fakeList()
 
     PrismatTheme {
         FilterBar(

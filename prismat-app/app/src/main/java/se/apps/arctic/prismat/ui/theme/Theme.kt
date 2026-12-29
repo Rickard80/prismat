@@ -11,6 +11,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -21,29 +22,34 @@ private val DarkColorScheme = darkColorScheme(
     secondary = secondaryDark,
     tertiary = tertiaryDark,
     background = backgroundDark,
+    surface = surfaceDark,
+    surfaceVariant = surfaceVariantDark,
     onSurface = onSurfaceDark,
-    secondaryContainer = red,
+    onSurfaceVariant = onSurfaceVariantDark,
+    secondaryContainer = secondaryContainerDark,
+    onSecondaryContainer = discountBadgeTextDark,
+    primaryContainer = Color(0xFF382B14),
+    onPrimaryContainer = primary,
+    outlineVariant = Color(0xFF2D333B),
     error = error
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = surfaceDark,
-    secondary = secondary,
-    tertiary = tertiary,
-    background = background,
-    onSurface = onSurface,
-    secondaryContainer = grey,
-    error = error,
-
-    /* Other default colors to override
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primary = primary,
+    secondary = secondaryLight,
+    tertiary = tertiaryLight,
+    background = backgroundLight,
+    surface = surfaceLight,
+    surfaceVariant = surfaceVariantLight,
+    onSurface = onSurfaceLight,
+    onSurfaceVariant = onSurfaceVariantLight,
+    secondaryContainer = secondaryContainerLight,
+    onSecondaryContainer = onSurfaceLight,
+    primaryContainer = Color(0xFFFFF0E0),
+    onPrimaryContainer = primary,
+    outlineVariant = Color(0xFFE0E0E0),
+    error = error
 )
-
 
 @Composable
 fun PrismatTheme(
@@ -57,7 +63,6 @@ fun PrismatTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
@@ -74,7 +79,7 @@ fun PrismatTheme(
     }
 
     CompositionLocalProvider(LocalSpacing provides Spacing()) {
-        Surface(color = colorScheme.background, tonalElevation = 4.dp) {
+        Surface(color = colorScheme.background) {
             MaterialTheme(
                 colorScheme = colorScheme,
                 typography = Typography,

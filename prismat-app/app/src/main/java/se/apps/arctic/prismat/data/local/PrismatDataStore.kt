@@ -20,6 +20,7 @@ class PrismatDataStore(private val context: Context) {
 
     companion object {
         private val SELECTED_FILTER_KEY = stringPreferencesKey("selected_filter")
+        private val SAVED_FREETEXT_QUERIES_KEY = stringPreferencesKey("saved_freetext_queries")
 
         private fun storeUrlKey(storeName: String) = stringPreferencesKey("store_url_$storeName")
         private fun selectedDiscountsKey(storeName: String) = stringPreferencesKey("selected_discounts_${storeName}")
@@ -92,14 +93,22 @@ class PrismatDataStore(private val context: Context) {
         return saveIds(selectedDiscountsKey(storeName), ids)
     }
 
-    /*** FAVORITES IDS ***/
+    /*** PERMANENT SAVED FREETEXT QUERIES ***/
 
-    suspend fun getFavoriteDiscountIds(storeName: String): Set<Int> {
-        return getIds(favoritesDiscountsKey(storeName))
+    suspend fun getSavedFreetextQueries(): List<String> {
+        val json = context.dataStore.data.first()[SAVED_FREETEXT_QUERIES_KEY] ?: return emptyList()
+        val type = object : TypeToken<List<String>>() {}.type
+        return try {
+            gson.fromJson(json, type) ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
-    suspend fun saveFavoriteDiscountIds(storeName: String, ids: Set<Int>) {
-        return saveIds(favoritesDiscountsKey(storeName), ids)
+    suspend fun saveSavedFreetextQueries(queries: List<String>) {
+        context.dataStore.edit { preferences ->
+            preferences[SAVED_FREETEXT_QUERIES_KEY] = gson.toJson(queries)
+        }
     }
 
     /*** DISCOUNT LISTS FOR EACH STORE ***/

@@ -1,7 +1,14 @@
 package se.apps.arctic.prismat.presentation.discounts
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,18 +23,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.domain.model.ApiState
 import se.apps.arctic.prismat.domain.model.FilterType
 import se.apps.arctic.prismat.domain.viewmodels.DiscountViewModel
 import se.apps.arctic.prismat.domain.viewmodels.FilterViewModel
-import se.apps.arctic.prismat.presentation.discounts.components.DiscountItem
-import se.apps.arctic.prismat.presentation.discounts.components.filterbar.FilterBar
+import se.apps.arctic.prismat.presentation.components.DiscountItem
+import se.apps.arctic.prismat.presentation.components.RemoveConfirmationBottomBar
+import se.apps.arctic.prismat.presentation.components.SaveFavoriteBottomSheet
+import se.apps.arctic.prismat.presentation.components.filterbar.FilterBar
 import se.apps.arctic.prismat.presentation.errorscreen.ErrorScreen
+import se.apps.arctic.prismat.presentation.favorites.FavoritesHeader
+import se.apps.arctic.prismat.presentation.favorites.FavoritesManagerDetailView
 import se.apps.arctic.prismat.presentation.onboardingscreen.OnboardingScreen
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
 import se.apps.arctic.prismat.ui.theme.spacing
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DiscountScreen(
     discountViewModel: DiscountViewModel,
@@ -35,14 +48,14 @@ fun DiscountScreen(
 ) {
     val discounts = discountViewModel.items.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    
+
     val currentDiscounts by remember { derivedStateOf { discounts.value } }
-    val filterModel = remember(currentDiscounts) { 
+    val filterModel = remember(currentDiscounts) {
         FilterViewModel(
             allDiscounts = currentDiscounts,
             defaultFilter,
             context = context
-        ) 
+        )
     }
 
     val listStates = remember {
@@ -51,21 +64,53 @@ fun DiscountScreen(
 
     if (discounts.value.isEmpty()) {
         ErrorScreen(ApiState.NO_DISCOUNTS)
-    } else {
+    } else if (filterModel.showAllFavoritesView) {
+        FavoritesManagerDetailView(
+            savedQueries = filterModel.savedFreetextQueries,
+            onUpdateQuery = { oldQuery, newQuery ->
+                filterModel.updateFreetextQuery(oldQuery, newQuery)
+            },
+            onRemoveQuery = { query ->
+                filterModel.promptDeleteFreetextQuery(query)
+            },
+            onBack = { filterModel.closeAllFavoritesSheet() }
+        )
+    }
+    else {
         Column(modifier = Modifier.fillMaxSize()) {
+            AnimatedVisibility(
+                visible = filterModel.selectedFilter == FilterType.FAVORITE,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                FavoritesHeader(
+                    savedQueries = filterModel.savedFreetextQueries,
+                    onAddFavorite = { filterModel.openAddFavoriteSheet() },
+                    onEditQuery = { query -> filterModel.openEditFavoriteSheet(query) },
+                    onRemoveQuery = { query -> filterModel.promptDeleteFreetextQuery(query) },
+                    onOpenAllFavorites = { filterModel.openAllFavoritesSheet() }
+                )
+            }
+
             if (filterModel.filteredDiscounts.isEmpty()) {
                 OnboardingScreen(filterModel.selectedFilter, modifier = Modifier.weight(1f))
             } else {
                 LazyColumn(
                     state = listStates[filterModel.selectedFilter] ?: rememberLazyListState(),
                     verticalArrangement = Arrangement.spacedBy(Theme.spacing.quarter),
+                    contentPadding = PaddingValues(vertical = Theme.spacing.quarter),
                     modifier = Modifier.weight(1f)
                 ) {
-                    items(items = filterModel.filteredDiscounts, key = { item -> item.id }) { discount ->
+                    items(
+                        items = filterModel.filteredDiscounts,
+                        key = { item -> item.id }
+                    ) { discount ->
                         DiscountItem(
                             item = discount,
                             onClick = { filterModel.toggleDiscountSelection(discount.id) },
-                            onSwipeLeft = { filterModel.toggleDiscountFavorite(discount.id) }
+                            onSwipeLeft = { filterModel.onSwipeLeftDiscount(discount) },
+                            enableSwipe = filterModel.selectedFilter != FilterType.FAVORITE,
+                            modifier = Modifier.animateItemPlacement()
                         )
                     }
                 }
@@ -73,7 +118,47 @@ fun DiscountScreen(
 
             FilterBar(filterModel, Modifier.padding(vertical = Theme.spacing.quarter))
         }
+
+        if (filterModel.showSaveFavoriteSheet) {
+            val suggestions = remember(filterModel.favoriteSheetInitialText, filterModel.pendingDiscountForFavorite) {
+                val pending = filterModel.pendingDiscountForFavorite
+                if (pending != null) {
+                    filterModel.extractSuggestionChips(
+                        title = pending.title,
+                        subtitle = pending.subtitle
+                    )
+                } else if (filterModel.favoriteSheetInitialText.isNotEmpty()) {
+                    filterModel.extractSuggestionChips(
+                        title = filterModel.favoriteSheetInitialText
+                    )
+                } else {
+                    emptyList()
+                }
+            }
+            SaveFavoriteBottomSheet(
+                initialText = filterModel.favoriteSheetInitialText,
+                isEditing = filterModel.editingQueryOldValue != null,
+                suggestions = suggestions,
+                onDismissRequest = { filterModel.closeSaveFavoriteSheet() },
+                onSave = { query -> filterModel.saveFreetextQuery(query) }
+            )
+        }
     }
+
+    AnimatedVisibility(
+        visible = filterModel.queryToDeleteConfirm != null,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+    ) {
+        filterModel.queryToDeleteConfirm?.let { query ->
+            RemoveConfirmationBottomBar(
+                query = query,
+                onConfirm = { filterModel.confirmDeleteFreetextQuery() },
+                onDismiss = { filterModel.cancelDeleteFreetextQuery() }
+            )
+        }
+    }
+
 }
 
 @Preview
@@ -81,7 +166,7 @@ fun DiscountScreen(
 fun DiscountScreenPreview() {
     val context = LocalContext.current
     val discountViewmodel = DiscountViewModel(context)
-    discountViewmodel.overwriteDiscounts(DiscountViewModel.Testing.fakeList())
+    discountViewmodel.overwriteDiscounts(TestData.fakeList())
 
     PrismatTheme {
         DiscountScreen(discountViewmodel, FilterType.ALL)

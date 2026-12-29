@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -21,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import se.apps.arctic.prismat.R
+import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.domain.model.Constants.GOLDEN_RATIO
 import se.apps.arctic.prismat.domain.model.FilterType
 import se.apps.arctic.prismat.domain.viewmodels.DiscountViewModel
@@ -45,7 +48,10 @@ fun OnboardingScreen(filter: FilterType, modifier: Modifier = Modifier) {
                 Image(
                     painter = painterResource(id = onboardingImage),
                     contentDescription = "onboarding",
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f)
+                        .heightIn(max = 150.dp),
+                    contentScale = ContentScale.FillWidth
                 )
                 Text(
                     text = stringResource(emptySelectionText),
@@ -78,7 +84,7 @@ fun OnboardingScreen(filter: FilterType, modifier: Modifier = Modifier) {
 fun LoadingScreenPreview() {
     val context = LocalContext.current
     val discountViewmodel = DiscountViewModel(context)
-    val nonSelectedItem = DiscountViewModel.Testing.fakeItem().copy(isSelected = false, isFavorite = false)
+    val nonSelectedItem = TestData.fakeItem().copy(isSelected = false, isFavorite = false)
     discountViewmodel.overwriteDiscounts(mutableListOf(nonSelectedItem))
 
     PrismatTheme {

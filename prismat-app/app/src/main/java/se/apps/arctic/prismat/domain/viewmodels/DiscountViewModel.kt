@@ -146,32 +146,4 @@ class DiscountViewModel(context: Context) : ViewModel() {
     fun overwriteDiscounts(list: List<Discount>) {
         _items.value = list
     }
-
-    /*** TEST DATA FOR PREVIEW ***/
-
-    object Testing {
-        private fun randomNumber(min: Int = 0, max: Int = 100) = (Math.random() * (max - min) + min).roundToInt()
-        private fun getFruits() = listOf("Apple", "Banana", "Cherry", "Date", "Elderberry", "Fig", "Grape", "Kiwi", "Lingonberry", "Mango", "Nectarine", "Orange", "Pear", "Raspberry", "Strawberry", "Tomato", "Watermelon")
-        private fun randomStore() = SupportedStores.entries.toTypedArray().random()
-
-        fun fakeItem() = Discount(
-            id = 0,
-            title = getFruits().random(),
-            subtitle = "Frukt",
-            price = "${randomNumber()} kr" ,
-            discount = randomNumber(),
-            comparePrice = "${randomNumber()} kr/kg",
-            store = randomStore(),
-            isSelected = randomNumber() < 30,
-            isFavorite =  randomNumber() < 15
-        )
-
-        fun fakeList(number: Int = 10) : List<Discount> {
-            val list = mutableListOf<Discount>()
-            for (i in 0..number) {
-                list.add(fakeItem().copy(id = i))
-            }
-            return list
-        }
-    }
 }

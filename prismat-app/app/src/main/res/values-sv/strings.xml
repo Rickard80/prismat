@@ -4,5 +4,19 @@
     <string name="no_internet">Ingen förbindelse. Kontrollera din internetuppkoppling.</string>
     <string name="no_discounts">Inga rabatter finns tillgängliga. Var god försök senare.</string>
     <string name="onboarding_selected">Tryck på en rabatt så dyker den upp här.</string>
-    <string name="onboarding_favorites">Svep vänster på en rabatt så dyker den upp här.</string>
+    <string name="onboarding_favorites">Svep vänster på en rabatt så får du förslag eller använd Lägg till-knappen ovan.</string>
+
+    <string name="add_favorite">Lägg till favorit</string>
+    <string name="edit_favorite">Redigera favorit</string>
+    <string name="save">Spara</string>
+    <string name="cancel">Avbryt</string>
+    <string name="remove">Ta bort</string>
+    <string name="search_word_or_phrase">Sökfras eller produkt</string>
+    <string name="suggested_words">Förslag:</string>
+    <string name="add_product_cta">Beskrivning av vara</string>
+    <string name="remove_favorite_title">Ta bort favorit?</string>
+    <string name="remove_favorite_message">Vill du ta bort \"%1$s?</string>
+    <string name="view_all_favorites">Alla (%1$d)</string>
+    <string name="favorites_manager_title">Sparade favoriter</string>
+    <string name="search_favorites_placeholder">Sök</string>
 </resources>
