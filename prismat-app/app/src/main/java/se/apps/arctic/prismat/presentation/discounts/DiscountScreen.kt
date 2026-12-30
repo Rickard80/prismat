@@ -5,7 +5,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +45,6 @@ import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
 import se.apps.arctic.prismat.ui.theme.spacing
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DiscountScreen(
     discountViewModel: DiscountViewModel,
@@ -88,8 +86,7 @@ fun DiscountScreen(
                 },
                 onBack = { filterModel.closeAllFavoritesSheet() }
             )
-        }
-        else {
+        } else {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -128,7 +125,7 @@ fun DiscountScreen(
                                 onClick = { filterModel.toggleDiscountSelection(discount.id) },
                                 onSwipeLeft = { filterModel.onSwipeLeftDiscount(discount) },
                                 enableSwipe = filterModel.selectedFilter != FilterType.FAVORITE,
-                                modifier = Modifier.animateItemPlacement()
+                                modifier = Modifier.animateItem()
                             )
                         }
                     }

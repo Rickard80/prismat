@@ -62,7 +62,7 @@ fun SaveFavoriteBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        windowInsets = WindowInsets.ime,
+        contentWindowInsets = { WindowInsets.ime },
         containerColor = sheetContainerColor,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
