@@ -93,7 +93,7 @@ class FilterViewModel(
             .map { discount ->
                 discount.copy(
                     isSelected = selectedDiscountIds.contains(discount.id),
-                    isFavorite = true
+                    isFavorite = isDiscountMatchingFreetext(discount)
                 )
             }
     }
