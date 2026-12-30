@@ -15,7 +15,7 @@ val surfaceLight = Color(0xFFFFFFFF)       // Crisp White Card Surface
 val surfaceVariantLight = Color(0xFFFFF7E3)  // Soft Warm Cream Surface
 val onSurfaceLight = Color(0xFF212121)     // Deep Charcoal Text
 val onSurfaceVariantLight = Color(0xEB212121) // Medium Grey Text
-val secondaryContainerLight = Color(0xFFFFEAD5) // Soft Peach Container
+val secondaryContainerLight = discountBadge.copy(0.9f) // Soft Peach Container
 val discountBadgeTextLight = Color(0xFFFFEB3B) // Bright Yellow
 
 // --- Dark Mode (Sleek, Sophisticated & Elegant) ---
@@ -26,7 +26,7 @@ val surfaceDark = Color(0xFF1C2128)        // Sleek Dark Surface
 val onSurfaceDark = Color(0xFFF0F6FC)      // Crisp Off-White Text
 val surfaceVariantDark = onSurfaceDark.copy(0.01f) // Deep Card Container
 val onSurfaceVariantDark = Color(0xFFA3B1C2)// Refined Silver Text
-val secondaryContainerDark = Color(0xFF2D1517) // Deep Wine Red Container
+val secondaryContainerDark = Color(0xFF232323)
 val discountBadgeTextDark = Color(0xFFF8BC6A) // Elegant Amber Gold Text
 
 // Legacy alias definitions for backward compatibility

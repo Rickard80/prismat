@@ -38,7 +38,8 @@ fun RemoveConfirmationBottomBar(
             .fillMaxWidth()
             .padding(horizontal = Theme.spacing.normal, vertical = Theme.spacing.half),
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 6.dp,
         tonalElevation = 6.dp
     ) {
         Row(
@@ -52,7 +53,7 @@ fun RemoveConfirmationBottomBar(
             Text(
                 text = stringResource(R.string.remove_favorite_message, query),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = Theme.spacing.half)
@@ -80,7 +81,7 @@ fun RemoveConfirmationBottomBar(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.cancel),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

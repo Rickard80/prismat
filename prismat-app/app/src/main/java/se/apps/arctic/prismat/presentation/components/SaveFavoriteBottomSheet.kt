@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
@@ -41,7 +40,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
@@ -91,7 +89,7 @@ fun SaveFavoriteBottomSheetContent(
     val isInspection = LocalInspectionMode.current
 
     LaunchedEffect(Unit) {
-        if (!isInspection && (isEditing || initialText.isNotBlank())) {
+        if (!isInspection && (isEditing || initialText.isNotBlank() || suggestions.isEmpty())) {
             focusRequester.requestFocus()
         }
     }
@@ -113,14 +111,6 @@ fun SaveFavoriteBottomSheetContent(
             label = { Text(stringResource(if (isEditing) R.string.edit_favorite else R.string.add_favorite)) },
             placeholder = { Text(stringResource(R.string.add_product_cta)) },
             singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                focusedLabelColor = MaterialTheme.colorScheme.primary,
-                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-            ),
             trailingIcon = {
                 if (isUnchangedEdit) {
                     IconButton(onClick = { text = "" }) {
@@ -177,8 +167,8 @@ fun SaveFavoriteBottomSheetContent(
                         },
                         label = { Text(word) },
                         colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     )
                 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,8 +20,6 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
+import se.apps.arctic.prismat.ui.theme.onSurfaceLight
 import se.apps.arctic.prismat.ui.theme.spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,7 +55,7 @@ fun FavoritesHeader(
             .padding(vertical = Theme.spacing.quarter)
     ) {
         val density = LocalDensity.current
-        val maxWidthPx = with(density) { maxWidth.toPx() }
+        val maxWidthPx = with(density) { this@BoxWithConstraints.maxWidth.toPx() }
         val horizontalPaddingPx = with(density) { (Theme.spacing.normal * 2).toPx() }
         val usableWidthPx = maxWidthPx - horizontalPaddingPx
 
@@ -82,96 +82,54 @@ fun FavoritesHeader(
         val showRow2Button = showAllButton && hasRow2
         val row2Chips = remainingAfterRow1
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(Theme.spacing.quarter),
+        val chipColors = AssistChipDefaults.assistChipColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            trailingIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+
+        Row(
             modifier = Modifier.fillMaxWidth()
         ) {
-            // Row 1: Horizontally scrollable
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(Theme.spacing.quarter),
-                contentPadding = PaddingValues(horizontal = Theme.spacing.normal),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // 1. [+ Add favorite]
-                item {
+            Column {
+                AssistChip(
+                    onClick = onAddFavorite,
+                    label = { Text(stringResource(R.string.add_favorite)) },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        labelColor = onSurfaceLight,
+                        leadingIconContentColor = onSurfaceLight
+                    )
+                )
+
+                if (showRow2Button) {
                     AssistChip(
-                        onClick = onAddFavorite,
-                        label = { Text(stringResource(R.string.add_favorite)) },
-                        leadingIcon = {
+                        onClick = onOpenAllFavorites,
+                        label = { Text(stringResource(R.string.view_all_favorites, totalCount)) },
+                        trailingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = stringResource(R.string.add_favorite),
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
                         },
                         colors = AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            leadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    )
-                }
-
-                // 2. Row 1 Chips
-                items(row1Chips, key = { it }) { query ->
-                    InputChip(
-                        selected = true,
-                        onClick = { onEditQuery(query) },
-                        label = { Text(query) },
-                        trailingIcon = {
-                            IconButton(
-                                onClick = { onRemoveQuery(query) },
-                                modifier = Modifier.size(20.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.remove),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        },
-                        colors = InputChipDefaults.inputChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSurface,
-                            selectedTrailingIconColor = MaterialTheme.colorScheme.onSurface
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            trailingIconContentColor = MaterialTheme.colorScheme.inversePrimary
                         )
                     )
                 }
             }
 
-            // Row 2: Displayed if remaining queries exist, Horizontally scrollable
-            if (hasRow2) {
+            Column {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.quarter),
                     contentPadding = PaddingValues(horizontal = Theme.spacing.normal),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // All Button (First on Row 2 if showRow2Button)
-                    if (showRow2Button) {
-                        item {
-                            AssistChip(
-                                onClick = onOpenAllFavorites,
-                                label = { Text(stringResource(R.string.view_all_favorites, totalCount)) },
-                                trailingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.KeyboardArrowDown,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                colors = AssistChipDefaults.assistChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    trailingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            )
-                        }
-                    }
-
-                    // Row 2 Chips
-                    items(row2Chips, key = { it }) { query ->
-                        InputChip(
-                            selected = true,
+                    items(row1Chips, key = { it }) { query ->
+                        AssistChip(
                             onClick = { onEditQuery(query) },
                             label = { Text(query) },
                             trailingIcon = {
@@ -186,15 +144,44 @@ fun FavoritesHeader(
                                     )
                                 }
                             },
-                            colors = InputChipDefaults.inputChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onSurface,
-                                selectedTrailingIconColor = MaterialTheme.colorScheme.onSurface
-                            )
+                            colors = chipColors
                         )
                     }
                 }
+
+                if (hasRow2) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.quarter),
+                        contentPadding = PaddingValues(horizontal = Theme.spacing.normal),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        // All Button (First on Row 2 if showRow2Button)
+
+                        // Row 2 Chips
+                        items(row2Chips, key = { it }) { query ->
+                            AssistChip(
+                                onClick = { onEditQuery(query) },
+                                label = { Text(query) },
+                                trailingIcon = {
+                                    IconButton(
+                                        onClick = { onRemoveQuery(query) },
+                                        modifier = Modifier.size(20.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = stringResource(R.string.remove),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                },
+                                colors = chipColors
+                            )
+                        }
+                    }
+                }
             }
+
+
         }
     }
 }

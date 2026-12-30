@@ -14,12 +14,12 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
     primary = primary,
     secondary = secondaryDark,
+    inversePrimary = primary,
     tertiary = tertiaryDark,
     background = backgroundDark,
     surface = surfaceDark,
@@ -37,6 +37,7 @@ private val DarkColorScheme = darkColorScheme(
 private val LightColorScheme = lightColorScheme(
     primary = primary,
     secondary = secondaryLight,
+    inversePrimary = onSurfaceLight,
     tertiary = tertiaryLight,
     background = backgroundLight,
     surface = surfaceLight,
@@ -44,7 +45,7 @@ private val LightColorScheme = lightColorScheme(
     onSurface = onSurfaceLight,
     onSurfaceVariant = onSurfaceVariantLight,
     secondaryContainer = secondaryContainerLight,
-    onSecondaryContainer = onSurfaceLight,
+    onSecondaryContainer = surfaceLight,
     primaryContainer = Color(0xFFFFF0E0),
     onPrimaryContainer = primary,
     outlineVariant = Color(0xFFE0E0E0),

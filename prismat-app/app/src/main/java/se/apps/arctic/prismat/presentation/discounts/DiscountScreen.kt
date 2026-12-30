@@ -7,21 +7,27 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.domain.model.ApiState
@@ -50,7 +56,7 @@ fun DiscountScreen(
     val context = LocalContext.current
 
     val currentDiscounts by remember { derivedStateOf { discounts.value } }
-    val filterModel = remember(currentDiscounts) {
+    val filterModel = remember {
         FilterViewModel(
             allDiscounts = currentDiscounts,
             defaultFilter,
@@ -58,104 +64,121 @@ fun DiscountScreen(
         )
     }
 
+    LaunchedEffect(currentDiscounts) {
+        if (currentDiscounts.isNotEmpty()) {
+            filterModel.allDiscounts = currentDiscounts
+        }
+    }
+
     val listStates = remember {
         FilterType.entries.associateWith { LazyListState() }
     }
 
-    if (discounts.value.isEmpty()) {
-        ErrorScreen(ApiState.NO_DISCOUNTS)
-    } else if (filterModel.showAllFavoritesView) {
-        FavoritesManagerDetailView(
-            savedQueries = filterModel.savedFreetextQueries,
-            onUpdateQuery = { oldQuery, newQuery ->
-                filterModel.updateFreetextQuery(oldQuery, newQuery)
-            },
-            onRemoveQuery = { query ->
-                filterModel.promptDeleteFreetextQuery(query)
-            },
-            onBack = { filterModel.closeAllFavoritesSheet() }
-        )
-    }
-    else {
-        Column(modifier = Modifier.fillMaxSize()) {
-            AnimatedVisibility(
-                visible = filterModel.selectedFilter == FilterType.FAVORITE,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (discounts.value.isEmpty()) {
+            ErrorScreen(ApiState.NO_DISCOUNTS)
+        } else if (filterModel.showAllFavoritesView) {
+            FavoritesManagerDetailView(
+                savedQueries = filterModel.savedFreetextQueries,
+                onUpdateQuery = { oldQuery, newQuery ->
+                    filterModel.updateFreetextQuery(oldQuery, newQuery)
+                },
+                onRemoveQuery = { query ->
+                    filterModel.promptDeleteFreetextQuery(query)
+                },
+                onBack = { filterModel.closeAllFavoritesSheet() }
+            )
+        }
+        else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
             ) {
-                FavoritesHeader(
-                    savedQueries = filterModel.savedFreetextQueries,
-                    onAddFavorite = { filterModel.openAddFavoriteSheet() },
-                    onEditQuery = { query -> filterModel.openEditFavoriteSheet(query) },
-                    onRemoveQuery = { query -> filterModel.promptDeleteFreetextQuery(query) },
-                    onOpenAllFavorites = { filterModel.openAllFavoritesSheet() }
-                )
-            }
-
-            if (filterModel.filteredDiscounts.isEmpty()) {
-                OnboardingScreen(filterModel.selectedFilter, modifier = Modifier.weight(1f))
-            } else {
-                LazyColumn(
-                    state = listStates[filterModel.selectedFilter] ?: rememberLazyListState(),
-                    verticalArrangement = Arrangement.spacedBy(Theme.spacing.quarter),
-                    contentPadding = PaddingValues(vertical = Theme.spacing.quarter),
-                    modifier = Modifier.weight(1f)
+                AnimatedVisibility(
+                    visible = filterModel.selectedFilter == FilterType.FAVORITE,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
                 ) {
-                    items(
-                        items = filterModel.filteredDiscounts,
-                        key = { item -> item.id }
-                    ) { discount ->
-                        DiscountItem(
-                            item = discount,
-                            onClick = { filterModel.toggleDiscountSelection(discount.id) },
-                            onSwipeLeft = { filterModel.onSwipeLeftDiscount(discount) },
-                            enableSwipe = filterModel.selectedFilter != FilterType.FAVORITE,
-                            modifier = Modifier.animateItemPlacement()
-                        )
+                    FavoritesHeader(
+                        savedQueries = filterModel.savedFreetextQueries,
+                        onAddFavorite = { filterModel.openAddFavoriteSheet() },
+                        onEditQuery = { query -> filterModel.openEditFavoriteSheet(query) },
+                        onRemoveQuery = { query -> filterModel.promptDeleteFreetextQuery(query) },
+                        onOpenAllFavorites = { filterModel.openAllFavoritesSheet() }
+                    )
+                }
+
+                if (filterModel.filteredDiscounts.isEmpty()) {
+                    OnboardingScreen(filterModel.selectedFilter, modifier = Modifier.weight(1f))
+                } else {
+                    LazyColumn(
+                        state = listStates[filterModel.selectedFilter] ?: rememberLazyListState(),
+                        verticalArrangement = Arrangement.spacedBy(Theme.spacing.quarter),
+                        contentPadding = PaddingValues(vertical = Theme.spacing.quarter),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        items(
+                            items = filterModel.filteredDiscounts,
+                            key = { item -> item.id }
+                        ) { discount ->
+                            DiscountItem(
+                                item = discount,
+                                onClick = { filterModel.toggleDiscountSelection(discount.id) },
+                                onSwipeLeft = { filterModel.onSwipeLeftDiscount(discount) },
+                                enableSwipe = filterModel.selectedFilter != FilterType.FAVORITE,
+                                modifier = Modifier.animateItemPlacement()
+                            )
+                        }
                     }
                 }
+
+                FilterBar(filterModel, Modifier.padding(vertical = Theme.spacing.quarter))
             }
 
-            FilterBar(filterModel, Modifier.padding(vertical = Theme.spacing.quarter))
-        }
-
-        if (filterModel.showSaveFavoriteSheet) {
-            val suggestions = remember(filterModel.favoriteSheetInitialText, filterModel.pendingDiscountForFavorite) {
-                val pending = filterModel.pendingDiscountForFavorite
-                if (pending != null) {
-                    filterModel.extractSuggestionChips(
-                        title = pending.title,
-                        subtitle = pending.subtitle
-                    )
-                } else if (filterModel.favoriteSheetInitialText.isNotEmpty()) {
-                    filterModel.extractSuggestionChips(
-                        title = filterModel.favoriteSheetInitialText
-                    )
-                } else {
-                    emptyList()
+            if (filterModel.showSaveFavoriteSheet) {
+                val suggestions = remember(filterModel.favoriteSheetInitialText, filterModel.pendingDiscountForFavorite) {
+                    val pending = filterModel.pendingDiscountForFavorite
+                    if (pending != null) {
+                        filterModel.extractSuggestionChips(
+                            title = pending.title,
+                            subtitle = pending.subtitle
+                        )
+                    } else if (filterModel.favoriteSheetInitialText.isNotEmpty()) {
+                        filterModel.extractSuggestionChips(
+                            title = filterModel.favoriteSheetInitialText
+                        )
+                    } else {
+                        emptyList()
+                    }
                 }
+                SaveFavoriteBottomSheet(
+                    initialText = filterModel.favoriteSheetInitialText,
+                    isEditing = filterModel.editingQueryOldValue != null,
+                    suggestions = suggestions,
+                    onDismissRequest = { filterModel.closeSaveFavoriteSheet() },
+                    onSave = { query -> filterModel.saveFreetextQuery(query) }
+                )
             }
-            SaveFavoriteBottomSheet(
-                initialText = filterModel.favoriteSheetInitialText,
-                isEditing = filterModel.editingQueryOldValue != null,
-                suggestions = suggestions,
-                onDismissRequest = { filterModel.closeSaveFavoriteSheet() },
-                onSave = { query -> filterModel.saveFreetextQuery(query) }
-            )
         }
-    }
 
-    AnimatedVisibility(
-        visible = filterModel.queryToDeleteConfirm != null,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically()
-    ) {
-        filterModel.queryToDeleteConfirm?.let { query ->
-            RemoveConfirmationBottomBar(
-                query = query,
-                onConfirm = { filterModel.confirmDeleteFreetextQuery() },
-                onDismiss = { filterModel.cancelDeleteFreetextQuery() }
-            )
+        AnimatedVisibility(
+            visible = filterModel.queryToDeleteConfirm != null,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 60.dp)
+        ) {
+            filterModel.queryToDeleteConfirm?.let { query ->
+                RemoveConfirmationBottomBar(
+                    query = query,
+                    onConfirm = { filterModel.confirmDeleteFreetextQuery() },
+                    onDismiss = { filterModel.cancelDeleteFreetextQuery() }
+                )
+            }
         }
     }
 

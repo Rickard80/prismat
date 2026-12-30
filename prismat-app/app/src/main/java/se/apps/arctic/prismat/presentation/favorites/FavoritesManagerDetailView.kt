@@ -3,12 +3,12 @@ package se.apps.arctic.prismat.presentation.favorites
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,8 +55,10 @@ import kotlinx.coroutines.launch
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.presentation.components.PrismatOutlinedTextField
+import se.apps.arctic.prismat.presentation.components.RemoveConfirmationBottomBar
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
+import se.apps.arctic.prismat.ui.theme.discountBadge
 import se.apps.arctic.prismat.ui.theme.spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,7 +67,10 @@ fun FavoritesManagerDetailView(
     savedQueries: List<String>,
     onUpdateQuery: (oldQuery: String, newQuery: String) -> Unit,
     onRemoveQuery: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    queryToDeleteConfirm: String? = null,
+    onConfirmDelete: (() -> Unit)? = null,
+    onDismissDelete: (() -> Unit)? = null
 ) {
     var isSearching by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -113,12 +118,6 @@ fun FavoritesManagerDetailView(
                                 onValueChange = { searchQuery = it },
                                 placeholder = { Text(stringResource(R.string.search_favorites_placeholder)) },
                                 singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
-                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 4.dp)
@@ -168,8 +167,7 @@ fun FavoritesManagerDetailView(
                     )
                 )
             },
-            containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0)
+            containerColor = MaterialTheme.colorScheme.background
         ) { paddingValues ->
             Column(
                 modifier = Modifier
@@ -189,10 +187,10 @@ fun FavoritesManagerDetailView(
                                     Text(
                                         text = groupHeader.toString(),
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))
+                                            .background(discountBadge)
                                             .padding(
                                                 horizontal = Theme.spacing.half,
                                                 vertical = Theme.spacing.quarter
@@ -286,7 +284,7 @@ fun FavoritesManagerDetailView(
                                     Text(
                                         text = char.toString(),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.primary else discountBadge,
                                         modifier = Modifier
                                             .clickable {
                                                 scope.launch {
@@ -307,7 +305,18 @@ fun FavoritesManagerDetailView(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(Theme.spacing.normal))
+                if (queryToDeleteConfirm != null && onConfirmDelete != null && onDismissDelete != null) {
+                    RemoveConfirmationBottomBar(
+                        query = queryToDeleteConfirm,
+                        onConfirm = onConfirmDelete,
+                        onDismiss = onDismissDelete,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = Theme.spacing.quarter)
+                    )
+                } else {
+                    Spacer(modifier = Modifier.height(Theme.spacing.normal))
+                }
             }
         }
     }

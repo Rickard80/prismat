@@ -13,12 +13,13 @@ import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
 
 class FilterViewModel(
-    private val allDiscounts: List<Discount>,
+    allDiscounts: List<Discount>,
     defaultFilter: FilterType = FilterType.NONE,
     context: Context? = null
 ) : ViewModel() {
     private val prismatDataStore = context?.let { PrismatDataStore(it) }
 
+    var allDiscounts by mutableStateOf(allDiscounts)
     var selectedFilter by mutableStateOf(defaultFilter)
     var selectedDiscountIds by mutableStateOf<Set<Int>>(
         allDiscounts.filter { it.isSelected }.map { it.id }.toSet()

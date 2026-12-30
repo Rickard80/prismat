@@ -6,10 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
@@ -83,10 +80,8 @@ class MainActivity : AppCompatActivity() {
 
 @Composable
 fun AppContent(discountViewModel: DiscountViewModel) {
-    val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
-    
     androidx.compose.material3.Surface(
-        modifier = Modifier.padding(systemBarsPadding),
+        modifier = Modifier.fillMaxSize(),
         color = Theme.colorScheme.background
     ) {
         if (discountViewModel.hasDiscounts && discountViewModel.apiState != ApiState.LOADING) {
