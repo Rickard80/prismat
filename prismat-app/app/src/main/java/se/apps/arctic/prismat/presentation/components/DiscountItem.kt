@@ -1,6 +1,7 @@
 package se.apps.arctic.prismat.presentation.components
 
 import android.content.res.Configuration
+import android.util.Log
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DismissDirection
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.TestData
+import se.apps.arctic.prismat.domain.model.Constants
 import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
 import se.apps.arctic.prismat.presentation.components.filterbar.FilterButton
@@ -93,16 +96,6 @@ fun DiscountItem(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.97f else 1f,
-        animationSpec = if (isDark) {
-            spring(stiffness = Spring.StiffnessHigh)
-        } else {
-            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-        },
-        label = "itemScale"
-    )
-
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,
@@ -127,7 +120,6 @@ fun DiscountItem(
                     )
                 )
             }
-
             val starTint = if (isDark) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
 
             Box(
@@ -141,12 +133,14 @@ fun DiscountItem(
                     .padding(end = Theme.spacing.normal),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.star_fill),
-                    contentDescription = "Favorite",
-                    tint = starTint,
-                    modifier = Modifier.size(24.dp)
-                )
+                if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.star_fill),
+                        contentDescription = "Favorite",
+                        tint = starTint,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
         }
     ) {
@@ -158,10 +152,6 @@ fun DiscountItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Theme.spacing.half, vertical = 2.dp)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }
                 .clickable(
                     interactionSource = interactionSource,
                     indication = LocalIndication.current,

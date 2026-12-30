@@ -4,15 +4,16 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.AssistChip
@@ -89,9 +90,12 @@ fun FavoritesHeader(
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth()
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                .padding(horizontal = Theme.spacing.normal)
         ) {
-            Column {
+            Column(Modifier.width(IntrinsicSize.Max)) {
                 AssistChip(
                     onClick = onAddFavorite,
                     label = { Text(stringResource(R.string.add_favorite)) },
@@ -99,7 +103,8 @@ fun FavoritesHeader(
                         containerColor = MaterialTheme.colorScheme.primary,
                         labelColor = onSurfaceLight,
                         leadingIconContentColor = onSurfaceLight
-                    )
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 if (showRow2Button) {
@@ -117,15 +122,16 @@ fun FavoritesHeader(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             trailingIconContentColor = MaterialTheme.colorScheme.inversePrimary
-                        )
+                        ),
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(Theme.spacing.quarter),
-                    contentPadding = PaddingValues(horizontal = Theme.spacing.normal),
+                    contentPadding = PaddingValues(horizontal = Theme.spacing.quarter),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(row1Chips, key = { it }) { query ->
@@ -152,7 +158,7 @@ fun FavoritesHeader(
                 if (hasRow2) {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(Theme.spacing.quarter),
-                        contentPadding = PaddingValues(horizontal = Theme.spacing.normal),
+                        contentPadding = PaddingValues(horizontal = Theme.spacing.quarter),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         // All Button (First on Row 2 if showRow2Button)
