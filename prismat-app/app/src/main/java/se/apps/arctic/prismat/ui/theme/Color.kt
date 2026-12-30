@@ -14,7 +14,7 @@ val backgroundLight = Color(0xFFF6F0C9)    // Warm Cream Background
 val surfaceLight = Color(0xFFFFFFFF)       // Crisp White Card Surface
 val surfaceVariantLight = Color(0xFFFFF7E3)  // Soft Warm Cream Surface
 val onSurfaceLight = Color(0xFF212121)     // Deep Charcoal Text
-val onSurfaceVariantLight = Color(0xEB212121) // Medium Grey Text
+val onSurfaceVariantLight = Color(0xEB151515) // Medium Grey Text
 val secondaryContainerLight = discountBadge.copy(0.9f) // Soft Peach Container
 val discountBadgeTextLight = Color(0xFFFFEB3B) // Bright Yellow
 

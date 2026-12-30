@@ -1,6 +1,7 @@
 package se.apps.arctic.prismat.domain.viewmodels
 
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import se.apps.arctic.prismat.data.local.PrismatDataStore
+import se.apps.arctic.prismat.domain.model.Constants
 import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
 
@@ -66,11 +68,12 @@ class FilterViewModel(
     }
 
     private fun isDiscountMatchingFreetext(discount: Discount): Boolean {
-        if (savedFreetextQueries.isEmpty()) return false
-        return savedFreetextQueries.any { query ->
-            discount.title.contains(query, ignoreCase = true) ||
-                    (discount.subtitle?.contains(query, ignoreCase = true) == true)
-        }
+        return savedFreetextQueries.isNotEmpty() && savedFreetextQueries.any { query ->
+            query.split(" ").all {keyword ->
+                discount.title.contains(keyword, ignoreCase = true) ||
+                        (discount.subtitle?.contains(keyword, ignoreCase = true) == true)
+            }
+       }
     }
 
     val filteredDiscounts: List<Discount> by derivedStateOf {
@@ -126,13 +129,6 @@ class FilterViewModel(
             viewModelScope.launch {
                 prismatDataStore.saveSelectedDiscountIds(discount.store.name, selectedDiscountIds)
             }
-        }
-    }
-
-    fun toggleDiscountFavorite(discountId: Int) {
-        val discount = filteredDiscounts.find { it.id == discountId } ?: allDiscounts.find { it.id == discountId }
-        if (discount != null) {
-            onSwipeLeftDiscount(discount)
         }
     }
 
