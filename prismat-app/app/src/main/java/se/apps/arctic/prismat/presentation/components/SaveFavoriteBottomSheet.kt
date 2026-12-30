@@ -75,7 +75,6 @@ fun SaveFavoriteBottomSheet(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SaveFavoriteBottomSheetContent(
     initialText: String,
@@ -138,40 +137,54 @@ fun SaveFavoriteBottomSheetContent(
                 .focusRequester(focusRequester)
         )
 
-        // Only show suggestions if NOT editing and suggestions exist
         if (!isEditing && suggestions.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(Theme.spacing.normal))
-
-            Text(
-                text = stringResource(R.string.suggested_words),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(Theme.spacing.quarter))
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Theme.spacing.half),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                suggestions.forEach { word ->
-                    SuggestionChip(
-                        onClick = {
-                            text = if (text.isBlank()) {
-                                word
-                            } else if (!text.contains(word, ignoreCase = true)) {
-                                "$text $word"
-                            } else {
-                                text
-                            }
-                        },
-                        label = { Text(word) },
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    )
+            FavoriteSuggestionChips(
+                suggestions = suggestions,
+                onSelectSuggestion = { word ->
+                    text = if (text.isBlank()) {
+                        word
+                    } else if (!text.contains(word, ignoreCase = true)) {
+                        "$text $word"
+                    } else {
+                        text
+                    }
                 }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FavoriteSuggestionChips(
+    suggestions: List<String>,
+    onSelectSuggestion: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Spacer(modifier = Modifier.height(Theme.spacing.normal))
+
+        Text(
+            text = stringResource(R.string.suggested_words),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(Theme.spacing.quarter))
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Theme.spacing.half),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            suggestions.forEach { word ->
+                SuggestionChip(
+                    onClick = { onSelectSuggestion(word) },
+                    label = { Text(word) },
+                    colors = SuggestionChipDefaults.suggestionChipColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                )
             }
         }
     }

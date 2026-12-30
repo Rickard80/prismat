@@ -1,15 +1,10 @@
 package se.apps.arctic.prismat.presentation.components
 
 import android.content.res.Configuration
-import android.util.Log
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DismissDirection
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,13 +29,11 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +45,6 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.TestData
-import se.apps.arctic.prismat.domain.model.Constants
 import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
 import se.apps.arctic.prismat.presentation.components.filterbar.FilterButton
@@ -76,13 +67,9 @@ fun DiscountItem(
     modifier: Modifier = Modifier
 ) {
     val isDark = isSystemInDarkTheme()
-    val leftHandWeight = 0.7F
-    val rightHandWeight = 1 - leftHandWeight
-    val leftSwipeLimit = 75.dp
-
     val density = LocalDensity.current
     val dismissState = rememberSwipeToDismissBoxState(
-        positionalThreshold = { with(density) { leftSwipeLimit.toPx() } },
+        positionalThreshold = { with(density) { 75.dp.toPx() } },
         confirmValueChange = { dismissValue ->
             if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
                 onSwipeLeft()
@@ -93,154 +80,200 @@ fun DiscountItem(
         }
     )
 
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = enableSwipe,
         modifier = modifier,
         backgroundContent = {
-            val backgroundBrush = if (isDark) {
-                // Dark mode: reversed - light is hit (raised / highlighted 3D surface catching light from top)
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF3F4E66),
-                        Color(0xFF161D28)
-                    )
-                )
-            } else {
-                // Light mode: sunk into background with a 3D debossed / embossed cavity effect
-                Brush.verticalGradient(
-                    colors = listOf(
-                        discountBadge.copy(0.6f),
-                        discountBadge.copy(0.8f),
-                        discountBadge.copy(0.7f),
-                    )
-                )
-            }
-            val starTint = if (isDark) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = Theme.spacing.half, vertical = 2.dp)
-                    .background(
-                        brush = backgroundBrush,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .padding(end = Theme.spacing.normal),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.star_fill),
-                        contentDescription = "Favorite",
-                        tint = starTint,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
+            DiscountSwipeBackground(
+                isDark = isDark,
+                isSwipingToFavorite = dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart
+            )
         }
     ) {
-        Card(
-            shape = RoundedCornerShape(12.dp),
-            elevation = CardDefaults.cardElevation(
-                defaultElevation = if (isDark) 0.dp else 2.dp
-            ),
+        DiscountCardContent(
+            item = item,
+            isDark = isDark,
+            onClick = onClick
+        )
+    }
+}
+
+@Composable
+private fun DiscountSwipeBackground(
+    isDark: Boolean,
+    isSwipingToFavorite: Boolean
+) {
+    val backgroundBrush = if (isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF3F4E66),
+                Color(0xFF161D28)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                discountBadge.copy(0.6f),
+                discountBadge.copy(0.8f),
+                discountBadge.copy(0.7f)
+            )
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = Theme.spacing.half, vertical = 2.dp)
+            .background(
+                brush = backgroundBrush,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .padding(end = Theme.spacing.normal),
+        contentAlignment = Alignment.CenterEnd
+    ) {
+        if (isSwipingToFavorite) {
+            Icon(
+                painter = painterResource(id = R.drawable.star_fill),
+                contentDescription = "Favorite",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DiscountCardContent(
+    item: Discount,
+    isDark: Boolean,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val colorStops = if (isDark) {
+        arrayOf(
+            0.0f to MaterialTheme.colorScheme.surface,
+            0.7f to MaterialTheme.colorScheme.surfaceVariant,
+            1.0f to MaterialTheme.colorScheme.surface
+        )
+    } else {
+        val leftHandWeight = 0.7F
+        arrayOf(
+            0.0f to MaterialTheme.colorScheme.secondary,
+            leftHandWeight to MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
+            leftHandWeight to MaterialTheme.colorScheme.tertiary,
+            1.0f to MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)
+        )
+    }
+
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (isDark) 0.dp else 2.dp
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Theme.spacing.half, vertical = 2.dp)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Theme.spacing.half, vertical = 2.dp)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = LocalIndication.current,
-                    onClick = onClick
-                )
+                .height(IntrinsicSize.Min)
+                .background(Brush.horizontalGradient(colorStops = colorStops))
+                .padding(vertical = Theme.spacing.half, horizontal = Theme.spacing.normal)
         ) {
-            val colorStops = if (isDark) {
-                arrayOf(
-                    0.0f to MaterialTheme.colorScheme.surface,
-                    0.7f to MaterialTheme.colorScheme.surfaceVariant,
-                    1.0f to MaterialTheme.colorScheme.surface
-                )
-            } else {
-                arrayOf(
-                    0.0f to MaterialTheme.colorScheme.secondary,
-                    leftHandWeight to MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
-                    leftHandWeight to MaterialTheme.colorScheme.tertiary,
-                    1.0f to MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-                    .background(Brush.horizontalGradient(colorStops = colorStops))
-                    .padding(vertical = Theme.spacing.half, horizontal = Theme.spacing.normal)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(leftHandWeight)
-                    )
-
-                    Text(
-                        text = item.price,
-                        textAlign = TextAlign.Right,
-                        maxLines = 1,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = if (isDark) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(rightHandWeight)
-                    )
-                }
-
-                Row(modifier = Modifier.padding(top = 2.dp, bottom = Theme.spacing.quarter)) {
-                    item.subtitle?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(leftHandWeight)
-                        )
-                    }
-
-                    Text(
-                        text = item.comparePrice,
-                        textAlign = TextAlign.Right,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(rightHandWeight)
-                    )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = discountRowMinHeight)) {
-                    if (item.isSelected) {
-                        FilterButtonSmall(FilterType.SELECTED)
-                    } else if (item.isFavorite) {
-                        FilterButtonSmall(FilterType.FAVORITE)
-                    }
-
-                    Store(item.store.name, Color(0xFF0079FF), modifier = Modifier.weight(1F))
-
-                    DiscountSign(discount = item.discount, isDark = isDark, modifier = Modifier.padding(top = 1.dp))
-                }
-            }
+            DiscountHeaderRow(title = item.title, price = item.price, isDark = isDark)
+            DiscountDetailRow(subtitle = item.subtitle, comparePrice = item.comparePrice)
+            DiscountFooterRow(item = item, isDark = isDark)
         }
+    }
+}
+
+@Composable
+private fun DiscountHeaderRow(
+    title: String,
+    price: String,
+    isDark: Boolean
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(0.7f)
+        )
+
+        Text(
+            text = price,
+            textAlign = TextAlign.Right,
+            maxLines = 1,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+            color = if (isDark) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(0.3f)
+        )
+    }
+}
+
+@Composable
+private fun DiscountDetailRow(
+    subtitle: String?,
+    comparePrice: String
+) {
+    Row(modifier = Modifier.padding(top = 2.dp, bottom = Theme.spacing.quarter)) {
+        subtitle?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(0.7f)
+            )
+        }
+
+        Text(
+            text = comparePrice,
+            textAlign = TextAlign.Right,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.3f)
+        )
+    }
+}
+
+@Composable
+private fun DiscountFooterRow(
+    item: Discount,
+    isDark: Boolean
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.heightIn(min = discountRowMinHeight)
+    ) {
+        if (item.isSelected) {
+            FilterButtonSmall(FilterType.SELECTED)
+        } else if (item.isFavorite) {
+            FilterButtonSmall(FilterType.FAVORITE)
+        }
+
+        Store(name = item.store.name, color = Color(0xFF0079FF), modifier = Modifier.weight(1f))
+
+        DiscountSign(discount = item.discount, isDark = isDark, modifier = Modifier.padding(top = 1.dp))
     }
 }
 
 @Composable
 private fun FilterButtonSmall(filterType: FilterType) {
     FilterButton(
-        filterType,
+        filterType = filterType,
         isSelected = true,
         modifier = Modifier.size(discountRowMinHeight)
     )
