@@ -19,4 +19,10 @@
     <string name="view_all_favorites">Alla (%1$d)</string>
     <string name="favorites_manager_title">Sparade favoriter</string>
     <string name="search_favorites_placeholder">Sök</string>
+    <string name="favorite_preview_hint">Skriv eller tryck på ord för att hitta träffar</string>
+    <string name="favorite_preview_single_match">Fann 1 rabatt</string>
+    <string name="favorite_preview_matches">Fann %1$d rabatter</string>
+    <string name="placeholder_title">T.ex. %1$s…</string>
+    <string name="placeholder_subtitle">detailjbeskrivning</string>
+    <string name="placeholder_compare_price">jämförelsepris</string>
 </resources>

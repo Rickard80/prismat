@@ -9,7 +9,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.PrismatDataStore
+import se.apps.arctic.prismat.data.local.TestData
+import se.apps.arctic.prismat.data.local.TestData.willysDiscounts
 import se.apps.arctic.prismat.domain.model.Constants
 import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
@@ -19,7 +22,8 @@ class FilterViewModel(
     defaultFilter: FilterType = FilterType.NONE,
     context: Context? = null
 ) : ViewModel() {
-    private val prismatDataStore = context?.let { PrismatDataStore(it) }
+    private val appContext = context?.applicationContext
+    private val prismatDataStore = appContext?.let { PrismatDataStore(it) }
 
     var allDiscounts by mutableStateOf(allDiscounts)
     var selectedFilter by mutableStateOf(defaultFilter)
@@ -28,11 +32,12 @@ class FilterViewModel(
     )
     var savedFreetextQueries by mutableStateOf<List<String>>(emptyList())
 
-    var selectedFlashTrigger by mutableStateOf(0L)
-    var favoriteFlashTrigger by mutableStateOf(0L)
+    var selectedConsumeTrigger by mutableStateOf(0L)
+    var favoriteConsumeTrigger by mutableStateOf(0L)
 
     // UI Navigation and Modal States
     var showSaveFavoriteSheet by mutableStateOf(false)
+    var showFavoritePreview by mutableStateOf(false)
     var favoriteSheetInitialText by mutableStateOf("")
     var editingQueryOldValue by mutableStateOf<String?>(null)
     var pendingDiscountForFavorite by mutableStateOf<Discount?>(null)
@@ -67,13 +72,43 @@ class FilterViewModel(
         }
     }
 
+    val uniqueFirstWords: List<String>
+        get() = allDiscounts.map { it.title.substringBefore(" ") }.distinct()
+
     private fun isDiscountMatchingFreetext(discount: Discount): Boolean {
         return savedFreetextQueries.isNotEmpty() && savedFreetextQueries.any { query ->
-            query.split(" ").all {keyword ->
-                discount.title.contains(keyword, ignoreCase = true) ||
-                        (discount.subtitle?.contains(keyword, ignoreCase = true) == true)
+            matchesQuery(discount, query)
+        }
+    }
+
+    fun matchesQuery(discount: Discount, rawQuery: String): Boolean {
+        val keywords = rawQuery.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (keywords.isEmpty()) return false
+        return keywords.all { keyword ->
+            discount.title.contains(keyword, ignoreCase = true) ||
+                (discount.subtitle?.contains(keyword, ignoreCase = true) == true)
+        }
+    }
+
+    fun findMatchesForQuery(rawQuery: String): List<Discount> {
+        if (rawQuery.isBlank()) return emptyList()
+        return allDiscounts
+            .filter { matchesQuery(it, rawQuery) }
+            .map { discount ->
+                discount.copy(
+                    isSelected = selectedDiscountIds.contains(discount.id),
+                    isFavorite = true
+                )
             }
-       }
+    }
+
+    fun triggerConsume(filterType: FilterType) {
+        val now = System.currentTimeMillis()
+        when (filterType) {
+            FilterType.SELECTED -> selectedConsumeTrigger = now
+            FilterType.FAVORITE -> favoriteConsumeTrigger = now
+            else -> Unit
+        }
     }
 
     val filteredDiscounts: List<Discount> by derivedStateOf {
@@ -111,7 +146,7 @@ class FilterViewModel(
         }
     }
 
-    fun toggleDiscountSelection(discountId: Int) {
+    fun toggleDiscountSelection(discountId: Int): Boolean {
         val discount = filteredDiscounts.find { it.id == discountId } ?: allDiscounts.find { it.id == discountId }
 
         val isAdding = !selectedDiscountIds.contains(discountId)
@@ -121,36 +156,66 @@ class FilterViewModel(
             selectedDiscountIds - discountId
         }
 
-        if (isAdding) {
-            selectedFlashTrigger = System.currentTimeMillis()
-        }
-
         if (prismatDataStore != null && discount != null) {
             viewModelScope.launch {
                 prismatDataStore.saveSelectedDiscountIds(discount.store.name, selectedDiscountIds)
             }
         }
+        return isAdding
     }
 
     fun onSwipeLeftDiscount(discount: Discount) {
         pendingDiscountForFavorite = discount
         favoriteSheetInitialText = "" // Empty initial text when adding favorite from swipe
         editingQueryOldValue = null
-        showSaveFavoriteSheet = true
+        showSaveFavoriteSheet = false
+        showFavoritePreview = true
     }
 
     fun openAddFavoriteSheet() {
         pendingDiscountForFavorite = null
         favoriteSheetInitialText = "" // Empty initial text
         editingQueryOldValue = null
+        showFavoritePreview = false
         showSaveFavoriteSheet = true
+    }
+
+    fun openAddFavoritePreview() {
+        val sampleWords = uniqueFirstWords.take(3).joinToString(separator = ", ")
+        val titleText = appContext?.getString(R.string.placeholder_title, sampleWords) ?: "E.g. $sampleWords…"
+        val subtitleText = appContext?.getString(R.string.placeholder_subtitle) ?: "detail description"
+        val comparePriceText = appContext?.getString(R.string.placeholder_compare_price) ?: "unit price"
+
+        pendingDiscountForFavorite = Discount(
+            id = -1,
+            title = titleText,
+            subtitle = subtitleText,
+            price = "---",
+            discount = 0,
+            comparePrice = comparePriceText,
+            store = se.apps.arctic.prismat.domain.SupportedStores.WILLYS,
+            isSelected = false,
+            isFavorite = false
+        )
+        favoriteSheetInitialText = ""
+        editingQueryOldValue = null
+        showSaveFavoriteSheet = false
+        showFavoritePreview = true
     }
 
     fun openEditFavoriteSheet(query: String) {
         pendingDiscountForFavorite = null
         favoriteSheetInitialText = query // Prefilled with query being edited
         editingQueryOldValue = query
+        showFavoritePreview = false
         showSaveFavoriteSheet = true
+    }
+
+    fun closeFavoritePreview() {
+        showFavoritePreview = false
+        pendingDiscountForFavorite = null
+        editingQueryOldValue = null
+        favoriteSheetInitialText = ""
     }
 
     fun closeSaveFavoriteSheet() {
@@ -160,7 +225,7 @@ class FilterViewModel(
         favoriteSheetInitialText = ""
     }
 
-    fun saveFreetextQuery(rawQuery: String) {
+    fun saveFreetextQuery(rawQuery: String, triggerTabBounce: Boolean = true) {
         val query = rawQuery.trim()
         if (query.isNotEmpty()) {
             val currentList = savedFreetextQueries.toMutableList()
@@ -177,7 +242,9 @@ class FilterViewModel(
                 currentList.add(query) // Append newly added query
             }
             savedFreetextQueries = currentList
-            favoriteFlashTrigger = System.currentTimeMillis()
+            if (triggerTabBounce && editingQueryOldValue == null) {
+                favoriteConsumeTrigger = System.currentTimeMillis()
+            }
 
             if (prismatDataStore != null) {
                 viewModelScope.launch {
@@ -186,6 +253,7 @@ class FilterViewModel(
             }
         }
         closeSaveFavoriteSheet()
+        showFavoritePreview = false
     }
 
     fun updateFreetextQuery(oldQuery: String, rawNewQuery: String) {
@@ -200,7 +268,6 @@ class FilterViewModel(
                 currentList.add(newQuery)
             }
             savedFreetextQueries = currentList
-            favoriteFlashTrigger = System.currentTimeMillis()
 
             if (prismatDataStore != null) {
                 viewModelScope.launch {

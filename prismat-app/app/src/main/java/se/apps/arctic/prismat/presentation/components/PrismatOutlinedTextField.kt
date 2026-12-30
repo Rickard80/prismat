@@ -55,7 +55,9 @@ fun PrismatOutlinedTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     shape: Shape = OutlinedTextFieldDefaults.shape,
-    colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
+    colors: TextFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedLabelColor = MaterialTheme.colorScheme.inversePrimary
+    ),
     contentPadding: PaddingValues = OutlinedTextFieldDefaults.contentPadding(
         top = 8.dp,
         bottom = 8.dp,

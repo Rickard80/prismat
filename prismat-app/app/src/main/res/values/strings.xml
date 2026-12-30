@@ -19,4 +19,10 @@
     <string name="view_all_favorites">All (%1$d)</string>
     <string name="favorites_manager_title">Saved favorites</string>
     <string name="search_favorites_placeholder">Search</string>
+    <string name="favorite_preview_hint">Type or tap words to find matches</string>
+    <string name="favorite_preview_single_match">Matches 1 discount now</string>
+    <string name="favorite_preview_matches">Matches %1$d discounts</string>
+    <string name="placeholder_title">E.g. %1$s…</string>
+    <string name="placeholder_subtitle">detail description</string>
+    <string name="placeholder_compare_price">unit price</string>
 </resources>

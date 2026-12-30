@@ -22,20 +22,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +64,7 @@ import se.apps.arctic.prismat.ui.theme.discountBadgeTextLight
 import se.apps.arctic.prismat.ui.theme.spacing
 
 val discountRowMinHeight = 24.dp
+val leftHandWeight = 0.7F
 
 @Composable
 fun DiscountItem(
@@ -63,16 +72,24 @@ fun DiscountItem(
     onClick: () -> Unit,
     onSwipeLeft: () -> Unit = {},
     enableSwipe: Boolean = true,
+    onClickWithBounds: ((Rect) -> Unit)? = null,
+    onSwipeLeftWithBounds: ((Rect) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isDark = isSystemInDarkTheme()
     val density = LocalDensity.current
+    var cardBounds by remember { mutableStateOf(Rect.Zero) }
+
     val dismissState = key(item.id) {
         rememberSwipeToDismissBoxState(
             positionalThreshold = { with(density) { 75.dp.toPx() } },
             confirmValueChange = { dismissValue ->
                 if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
-                    onSwipeLeft()
+                    if (onSwipeLeftWithBounds != null && cardBounds != Rect.Zero) {
+                        onSwipeLeftWithBounds(cardBounds)
+                    } else {
+                        onSwipeLeft()
+                    }
                     false
                 } else {
                     false
@@ -85,18 +102,33 @@ fun DiscountItem(
         state = dismissState,
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = enableSwipe,
-        modifier = modifier,
+        modifier = modifier.onGloballyPositioned { coordinates ->
+            cardBounds = coordinates.boundsInRoot()
+        },
         backgroundContent = {
             DiscountSwipeBackground(
                 isDark = isDark,
-                isSwipingToFavorite = dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart
+                isSwipingToFavorite = dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart,
+                onFavoriteClick = {
+                    if (onSwipeLeftWithBounds != null && cardBounds != Rect.Zero) {
+                        onSwipeLeftWithBounds(cardBounds)
+                    } else {
+                        onSwipeLeft()
+                    }
+                }
             )
         }
     ) {
         DiscountCardContent(
             item = item,
             isDark = isDark,
-            onClick = onClick
+            onClick = {
+                if (onClickWithBounds != null && cardBounds != Rect.Zero) {
+                    onClickWithBounds(cardBounds)
+                } else {
+                    onClick()
+                }
+            }
         )
     }
 }
@@ -104,7 +136,8 @@ fun DiscountItem(
 @Composable
 private fun DiscountSwipeBackground(
     isDark: Boolean,
-    isSwipingToFavorite: Boolean
+    isSwipingToFavorite: Boolean,
+    onFavoriteClick: () -> Unit
 ) {
     val backgroundBrush = if (isDark) {
         Brush.verticalGradient(
@@ -135,21 +168,26 @@ private fun DiscountSwipeBackground(
         contentAlignment = Alignment.CenterEnd
     ) {
         if (isSwipingToFavorite) {
-            Icon(
-                painter = painterResource(id = R.drawable.star_fill),
-                contentDescription = "Favorite",
-                tint = MaterialTheme.colorScheme.primary,
+            IconButton(
+                onClick = onFavoriteClick,
                 modifier = Modifier.size(24.dp)
-            )
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.star_fill),
+                    contentDescription = "Favorite",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun DiscountCardContent(
+internal fun DiscountCardContent(
     item: Discount,
     isDark: Boolean,
-    onClick: () -> Unit
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val colorStops = if (isDark) {
@@ -159,7 +197,6 @@ private fun DiscountCardContent(
             1.0f to MaterialTheme.colorScheme.surface
         )
     } else {
-        val leftHandWeight = 0.7F
         arrayOf(
             0.0f to MaterialTheme.colorScheme.secondary,
             leftHandWeight to MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
@@ -168,19 +205,25 @@ private fun DiscountCardContent(
         )
     }
 
+    val clickModifier = if (onClick != null) {
+        Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = LocalIndication.current,
+            onClick = onClick
+        )
+    } else {
+        Modifier
+    }
+
     Card(
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(
             defaultElevation = if (isDark) 0.dp else 2.dp
         ),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = Theme.spacing.half, vertical = 2.dp)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                onClick = onClick
-            )
+            .then(clickModifier)
     ) {
         Column(
             modifier = Modifier
@@ -189,7 +232,11 @@ private fun DiscountCardContent(
                 .background(Brush.horizontalGradient(colorStops = colorStops))
                 .padding(vertical = Theme.spacing.half, horizontal = Theme.spacing.normal)
         ) {
-            DiscountHeaderRow(title = item.title, price = item.price, isDark = isDark)
+            DiscountHeaderRow(
+                title = item.title,
+                price = item.price,
+                isDark = isDark
+            )
             DiscountDetailRow(subtitle = item.subtitle, comparePrice = item.comparePrice)
             DiscountFooterRow(item = item, isDark = isDark)
         }
@@ -203,22 +250,24 @@ private fun DiscountHeaderRow(
     isDark: Boolean
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
+        val sampleWords = TestData.uniqueFirstWords.take(3).joinToString(separator = ", ")
+        val displayTitle = title.ifEmpty { stringResource(R.string.placeholder_title, sampleWords) }
         Text(
-            text = title,
+            text = displayTitle,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.7f)
+            modifier = Modifier.weight(leftHandWeight)
         )
 
         Text(
-            text = price,
+            text = price.ifEmpty { "---" },
             textAlign = TextAlign.Right,
             maxLines = 1,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
             color = if (isDark) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.3f)
+            modifier = Modifier.weight(1f - leftHandWeight)
         )
     }
 }
@@ -229,19 +278,19 @@ private fun DiscountDetailRow(
     comparePrice: String
 ) {
     Row(modifier = Modifier.padding(top = 2.dp, bottom = Theme.spacing.quarter)) {
-        subtitle?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(0.7f)
-            )
-        }
-
+        val displaySubtitle = if (subtitle.isNullOrBlank()) stringResource(R.string.placeholder_subtitle) else subtitle
         Text(
-            text = comparePrice,
+            text = displaySubtitle,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.7f)
+        )
+
+        val displayComparePrice = if (comparePrice.isBlank()) stringResource(R.string.placeholder_compare_price) else comparePrice
+        Text(
+            text = displayComparePrice,
             textAlign = TextAlign.Right,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -346,7 +395,7 @@ fun DiscountItemSelectedPreview() {
 @Preview("Light")
 @Preview("Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-fun DiscountItemFavoritePreview() {
+fun DiscountItemFaultyPreview() {
     PrismatTheme {
         DiscountItem(
             item = TestData.willysDiscounts[2].copy(isFavorite = true),
