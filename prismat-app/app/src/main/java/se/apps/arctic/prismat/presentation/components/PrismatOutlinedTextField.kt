@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -33,7 +32,6 @@ import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
 import se.apps.arctic.prismat.ui.theme.spacing
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrismatOutlinedTextField(
     value: String,
@@ -115,12 +113,12 @@ fun PrismatOutlinedTextField(
                 colors = colors,
                 contentPadding = contentPadding,
                 container = {
-                    OutlinedTextFieldDefaults.ContainerBox(
-                        enabled,
-                        isError,
-                        interactionSource,
-                        colors,
-                        shape
+                    OutlinedTextFieldDefaults.Container(
+                        enabled = enabled,
+                        isError = isError,
+                        interactionSource = interactionSource,
+                        colors = colors,
+                        shape = shape
                     )
                 }
             )

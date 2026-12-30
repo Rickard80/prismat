@@ -64,6 +64,7 @@ dependencies {
     // Compose
     implementation(libs.androidx.ui)                         // UI elements
     implementation(libs.androidx.material3.android)          // Material Design
+    implementation(libs.androidx.material.icons.core)        // Material Icons
     implementation(libs.androidx.activity.compose)           // Integration
     implementation(libs.androidx.ui.tooling)                 // Preview - excluded when minimized
     implementation(libs.androidx.lifecycle.runtime.compose)  // Background activity

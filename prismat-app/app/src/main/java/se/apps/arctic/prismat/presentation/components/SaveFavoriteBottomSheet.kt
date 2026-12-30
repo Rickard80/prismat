@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,6 +13,8 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -39,6 +40,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.TestData
@@ -110,6 +112,14 @@ fun SaveFavoriteBottomSheetContent(
             label = { Text(stringResource(if (isEditing) R.string.edit_favorite else R.string.add_favorite)) },
             placeholder = { Text(stringResource(R.string.add_product_cta)) },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    if (text.isNotBlank()) {
+                        onSave(text)
+                    }
+                }
+            ),
             trailingIcon = {
                 if (isUnchangedEdit) {
                     IconButton(onClick = { text = "" }) {
@@ -154,7 +164,6 @@ fun SaveFavoriteBottomSheetContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FavoriteSuggestionChips(
     suggestions: List<String>,
