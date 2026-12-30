@@ -7,6 +7,10 @@ val willys = Color(0xFF0079FF)
 val error = Color(0xFFE0605A)
 val discountBadge = Color(0xFF9A0100)
 
+// Discount Item Colors
+val discountCardDarkStart = Color(0xFF3F4E66)
+val discountCardDarkEnd = Color(0xFF161D28)
+
 // --- Light Mode (Playful, Vibrant & Fun) ---
 val secondaryLight = Color(0xFFF8BC6A)     // Warm Amber
 val tertiaryLight = Color(0xA498D2B7)      // Mint Green

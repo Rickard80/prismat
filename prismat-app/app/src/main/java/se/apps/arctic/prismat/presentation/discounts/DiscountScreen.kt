@@ -1,5 +1,6 @@
 package se.apps.arctic.prismat.presentation.discounts
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -244,7 +245,7 @@ fun DiscountScreen(
 
                 FilterBar(
                     filterViewModel = filterModel,
-                    modifier = Modifier.padding(vertical = Theme.spacing.quarter),
+                    modifier = Modifier,
                     onFilterButtonPositioned = { type, center ->
                         filterButtonCenters[type] = center
                     }
@@ -306,7 +307,8 @@ fun DiscountScreen(
 
 }
 
-@Preview
+@Preview("Light")
+@Preview("Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun DiscountScreenPreview() {
     val context = LocalContext.current

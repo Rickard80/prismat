@@ -137,6 +137,7 @@ class FilterViewModel(
         selectedFilter = filterType
         if (prismatDataStore != null) {
             viewModelScope.launch {
+                cancelDeleteFreetextQuery()
                 prismatDataStore.saveSelectedFilter(filterType.name)
             }
         }
@@ -168,19 +169,13 @@ class FilterViewModel(
         showFavoritePreview = true
     }
 
-    fun openAddFavoriteSheet() {
-        pendingDiscountForFavorite = null
-        favoriteSheetInitialText = "" // Empty initial text
-        editingQueryOldValue = null
-        showFavoritePreview = false
-        showSaveFavoriteSheet = true
-    }
-
     fun openAddFavoritePreview() {
         val sampleWords = uniqueFirstWords.take(3).joinToString(separator = ", ")
         val titleText = appContext?.getString(R.string.placeholder_title, sampleWords) ?: "E.g. $sampleWords…"
         val subtitleText = appContext?.getString(R.string.placeholder_subtitle) ?: "detail description"
         val comparePriceText = appContext?.getString(R.string.placeholder_compare_price) ?: "unit price"
+
+        cancelDeleteFreetextQuery()
 
         pendingDiscountForFavorite = Discount(
             id = -1,
@@ -200,6 +195,7 @@ class FilterViewModel(
     }
 
     fun openEditFavoriteSheet(query: String) {
+        cancelDeleteFreetextQuery()
         pendingDiscountForFavorite = null
         favoriteSheetInitialText = query // Prefilled with query being edited
         editingQueryOldValue = query
@@ -294,10 +290,12 @@ class FilterViewModel(
     }
 
     fun openAllFavoritesSheet() {
+        cancelDeleteFreetextQuery()
         showAllFavoritesView = true
     }
 
     fun closeAllFavoritesSheet() {
+        cancelDeleteFreetextQuery()
         showAllFavoritesView = false
     }
 

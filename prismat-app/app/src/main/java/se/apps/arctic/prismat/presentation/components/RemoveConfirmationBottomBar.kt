@@ -1,6 +1,7 @@
 package se.apps.arctic.prismat.presentation.components
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
+import se.apps.arctic.prismat.ui.theme.error
 import se.apps.arctic.prismat.ui.theme.spacing
 
 @Composable
@@ -38,9 +40,11 @@ fun RemoveConfirmationBottomBar(
             .fillMaxWidth()
             .padding(horizontal = Theme.spacing.normal, vertical = Theme.spacing.half),
         shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(width = 1.dp, error),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 6.dp,
         tonalElevation = 6.dp
+
     ) {
         Row(
             modifier = Modifier

@@ -64,13 +64,16 @@ import se.apps.arctic.prismat.ui.theme.Theme
 import se.apps.arctic.prismat.ui.theme.discountBadge
 import se.apps.arctic.prismat.ui.theme.discountBadgeTextDark
 import se.apps.arctic.prismat.ui.theme.discountBadgeTextLight
+import se.apps.arctic.prismat.ui.theme.discountCardDarkEnd
+import se.apps.arctic.prismat.ui.theme.discountCardDarkStart
 import se.apps.arctic.prismat.ui.theme.spacing
+import se.apps.arctic.prismat.ui.theme.willys
 
 val discountRowMinHeight = 24.dp
 val leftHandWeight = 0.7F
 private val discountDarkColors = listOf(
-    Color(0xFF3F4E66),
-    Color(0xFF161D28)
+    discountCardDarkStart,
+    discountCardDarkEnd
 )
 
 @Composable
@@ -321,7 +324,7 @@ private fun DiscountFooterRow(
             FilterButtonSmall(FilterType.FAVORITE)
         }
 
-        Store(name = item.store.name, color = Color(0xFF0079FF), modifier = Modifier.weight(1f))
+        Store(name = item.store.name, color = willys, modifier = Modifier.weight(1f))
 
         DiscountSign(discount = item.discount, isDark = isDark, modifier = Modifier.padding(top = 1.dp))
     }
