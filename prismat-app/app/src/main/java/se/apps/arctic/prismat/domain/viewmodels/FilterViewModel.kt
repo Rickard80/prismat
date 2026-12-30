@@ -1,7 +1,6 @@
 package se.apps.arctic.prismat.domain.viewmodels
 
 import android.content.Context
-import android.util.Log
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,9 +10,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.PrismatDataStore
-import se.apps.arctic.prismat.data.local.TestData
-import se.apps.arctic.prismat.data.local.TestData.willysDiscounts
-import se.apps.arctic.prismat.domain.model.Constants
 import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
 

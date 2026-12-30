@@ -36,9 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -65,6 +68,10 @@ import se.apps.arctic.prismat.ui.theme.spacing
 
 val discountRowMinHeight = 24.dp
 val leftHandWeight = 0.7F
+private val discountDarkColors = listOf(
+    Color(0xFF3F4E66),
+    Color(0xFF161D28)
+)
 
 @Composable
 fun DiscountItem(
@@ -108,7 +115,6 @@ fun DiscountItem(
         backgroundContent = {
             DiscountSwipeBackground(
                 isDark = isDark,
-                isSwipingToFavorite = dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart,
                 onFavoriteClick = {
                     if (onSwipeLeftWithBounds != null && cardBounds != Rect.Zero) {
                         onSwipeLeftWithBounds(cardBounds)
@@ -136,15 +142,11 @@ fun DiscountItem(
 @Composable
 private fun DiscountSwipeBackground(
     isDark: Boolean,
-    isSwipingToFavorite: Boolean,
     onFavoriteClick: () -> Unit
 ) {
     val backgroundBrush = if (isDark) {
         Brush.verticalGradient(
-            colors = listOf(
-                Color(0xFF3F4E66),
-                Color(0xFF161D28)
-            )
+            colors = discountDarkColors
         )
     } else {
         Brush.verticalGradient(
@@ -167,17 +169,15 @@ private fun DiscountSwipeBackground(
             .padding(end = Theme.spacing.normal),
         contentAlignment = Alignment.CenterEnd
     ) {
-        if (isSwipingToFavorite) {
-            IconButton(
-                onClick = onFavoriteClick,
-                modifier = Modifier.size(24.dp)
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.star_fill),
-                    contentDescription = "Favorite",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
+        IconButton(
+            onClick = onFavoriteClick,
+            modifier = Modifier.size(24.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.star_fill),
+                contentDescription = "Favorite",
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
@@ -190,20 +190,12 @@ internal fun DiscountCardContent(
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val colorStops = if (isDark) {
-        arrayOf(
-            0.0f to MaterialTheme.colorScheme.surface,
-            0.7f to MaterialTheme.colorScheme.surfaceVariant,
-            1.0f to MaterialTheme.colorScheme.surface
-        )
-    } else {
-        arrayOf(
-            0.0f to MaterialTheme.colorScheme.secondary,
-            leftHandWeight to MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
-            leftHandWeight to MaterialTheme.colorScheme.tertiary,
-            1.0f to MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)
-        )
-    }
+    val colorStops = arrayOf(
+        0.0f to MaterialTheme.colorScheme.secondary,
+        leftHandWeight to MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
+        leftHandWeight to MaterialTheme.colorScheme.tertiary,
+        1.0f to MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)
+    )
 
     val clickModifier = if (onClick != null) {
         Modifier.clickable(
@@ -229,7 +221,22 @@ internal fun DiscountCardContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
-                .background(Brush.horizontalGradient(colorStops = colorStops))
+                .drawWithCache {
+                    val brush = if (isDark) {
+                        Brush.radialGradient(
+                            colors = discountDarkColors,
+                            center = Offset(size.width * 0.66f, 0f),
+                            radius = 170f
+                        )
+                    } else {
+                        Brush.horizontalGradient(colorStops = colorStops)
+                    }
+                    onDrawBehind {
+                        scale(scaleX = 2f, scaleY = 1.0f, pivot = Offset(size.width * 0.7f, 0f)) {
+                            drawRect(brush = brush)
+                        }
+                    }
+                }
                 .padding(vertical = Theme.spacing.half, horizontal = Theme.spacing.normal)
         ) {
             DiscountHeaderRow(
