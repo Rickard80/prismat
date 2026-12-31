@@ -1,4 +1,4 @@
-package se.apps.arctic.prismat.presentation.components
+package se.apps.arctic.prismat.presentation.searchoverlay
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,47 +76,50 @@ import kotlinx.coroutines.launch
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.domain.model.Discount
+import se.apps.arctic.prismat.presentation.components.DiscountCardContent
+import se.apps.arctic.prismat.presentation.components.PrismatOutlinedTextField
+import se.apps.arctic.prismat.presentation.util.RectSaver
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
 import se.apps.arctic.prismat.ui.theme.spacing
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
-private enum class FavoritePreviewPhase {
+private enum class WatchlistPreviewPhase {
     YEET_OFF,
     FLY_IN_TOP,
     PINNED
 }
 
 @Composable
-fun FavoritePreviewOverlay(
+fun SearchOverlay(
     discount: Discount,
     startBoundsInRoot: Rect,
     suggestions: List<String>,
     matchingDiscountsForQuery: (String) -> List<Discount>,
     onCancel: (Rect) -> Unit,
     onSave: (String, Rect) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isDiscountSelected: (Int) -> Boolean = { false },
+    onToggleDiscountSelection: (Int) -> Unit = {}
 ) {
     val isDark = isSystemInDarkTheme()
     val density = LocalDensity.current
     val isInspection = LocalInspectionMode.current
-    var text by remember(discount.id) { mutableStateOf("") }
-    var phase by remember(discount.id) { mutableStateOf(if (isInspection) FavoritePreviewPhase.PINNED else FavoritePreviewPhase.YEET_OFF) }
-    var pinnedCardBounds by remember(discount.id) { mutableStateOf(startBoundsInRoot) }
+    var text by rememberSaveable(discount.id) { mutableStateOf("") }
+    var phase by rememberSaveable(discount.id) { mutableStateOf(if (isInspection) WatchlistPreviewPhase.PINNED else WatchlistPreviewPhase.YEET_OFF) }
+    var pinnedCardBounds by rememberSaveable(discount.id, stateSaver = RectSaver) { mutableStateOf(startBoundsInRoot) }
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
     val focusRequester = remember { FocusRequester() }
 
-    val matches = remember(text, matchingDiscountsForQuery) {
-        matchingDiscountsForQuery(text)
-    }
+    val matches = matchingDiscountsForQuery(text)
 
     val yeetTranslationX = remember(discount.id) { Animatable(0f) }
     val yeetRotation = remember(discount.id) { Animatable(-4f) }
-    val flyInOffsetY = remember(discount.id) { Animatable(if (isInspection) 0f else -240f) }
+    val flyInOffsetY = remember(discount.id) { Animatable(if (isInspection || phase == WatchlistPreviewPhase.PINNED) 0f else -240f) }
     val flyInOffsetX = remember(discount.id) { Animatable(0f) }
-    val flyInRotation = remember(discount.id) { Animatable(if (isInspection) 0f else 18f) }
-    val flyInScale = remember(discount.id) { Animatable(if (isInspection) 1f else 0.88f) }
+    val flyInRotation = remember(discount.id) { Animatable(if (isInspection || phase == WatchlistPreviewPhase.PINNED) 0f else 18f) }
+    val flyInScale = remember(discount.id) { Animatable(if (isInspection || phase == WatchlistPreviewPhase.PINNED) 1f else 0.88f) }
 
     val effectiveBoundsForExit = if (pinnedCardBounds != Rect.Zero) pinnedCardBounds else startBoundsInRoot
 
@@ -136,8 +140,7 @@ fun FavoritePreviewOverlay(
         val flyInStartYPx = -with(density) { 140.dp.toPx() }
 
         LaunchedEffect(discount.id) {
-            if (isInspection) {
-                phase = FavoritePreviewPhase.PINNED
+            if (isInspection || phase == WatchlistPreviewPhase.PINNED) {
                 return@LaunchedEffect
             }
             // Phase 1: Yeet the card off the left edge with a cheeky spin
@@ -162,7 +165,7 @@ fun FavoritePreviewOverlay(
             flyInOffsetY.snapTo(flyInStartYPx)
             flyInRotation.snapTo(22f)
             flyInScale.snapTo(0.86f)
-            phase = FavoritePreviewPhase.FLY_IN_TOP
+            phase = WatchlistPreviewPhase.FLY_IN_TOP
 
             // Phase 2: Boomerang swoop back to the top slot with rubbery overshoot
             coroutineScope {
@@ -203,17 +206,17 @@ fun FavoritePreviewOverlay(
                     )
                 }
             }
-            phase = FavoritePreviewPhase.PINNED
+            phase = WatchlistPreviewPhase.PINNED
         }
 
         LaunchedEffect(phase) {
-            if (phase == FavoritePreviewPhase.PINNED && suggestions.isEmpty()) {
+            if (phase == WatchlistPreviewPhase.PINNED && suggestions.isEmpty()) {
                 focusRequester.requestFocus()
             }
         }
 
         // Phase 1 visual: Card flying off left edge from its exact list position
-        if (phase == FavoritePreviewPhase.YEET_OFF && startBoundsInRoot != Rect.Zero) {
+        if (phase == WatchlistPreviewPhase.YEET_OFF && startBoundsInRoot != Rect.Zero) {
             val localTopLeft = Offset(
                 x = startBoundsInRoot.left - rootOrigin.x,
                 y = startBoundsInRoot.top - rootOrigin.y
@@ -265,15 +268,22 @@ fun FavoritePreviewOverlay(
                             pinnedCardBounds = coordinates.boundsInRoot()
                         }
                 ) {
+                    val isPinnedSelected = discount.id != -1 && isDiscountSelected(discount.id)
+                    val isFavoriteMatch = discount.id != -1 && matches.any { it.id == discount.id }
                     DiscountCardContent(
-                        item = discount.copy(isFavorite = text.isNotBlank()),
+                        item = discount.copy(
+                            isSelected = isPinnedSelected,
+                            onWatchlist = isFavoriteMatch
+                        ),
                         isDark = isDark,
-                        onClick = null
+                        onClick = if (discount.id != -1) {
+                            { onToggleDiscountSelection(discount.id) }
+                        } else null
                     )
                 }
 
                 AnimatedVisibility(
-                    visible = phase == FavoritePreviewPhase.FLY_IN_TOP || phase == FavoritePreviewPhase.PINNED,
+                    visible = phase == WatchlistPreviewPhase.FLY_IN_TOP || phase == WatchlistPreviewPhase.PINNED,
                     enter = fadeIn(tween(220)) + expandVertically(
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioLowBouncy,
@@ -295,8 +305,8 @@ fun FavoritePreviewOverlay(
                             PrismatOutlinedTextField(
                                 value = text,
                                 onValueChange = { text = it },
-                                label = { Text(stringResource(R.string.add_favorite)) },
-                                placeholder = { Text(stringResource(R.string.search_word_or_phrase)) },
+                                label = { Text(stringResource(if (text.isBlank()) R.string.search_discount else R.string.add_watchlist_item))},
+                                placeholder = { Text(stringResource(R.string.add_product_cta)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                 keyboardActions = KeyboardActions(
@@ -364,6 +374,9 @@ fun FavoritePreviewOverlay(
                                                 "$text $word"
                                             } else {
                                                 text
+                                                    .replace(word, "")
+                                                    .replace("  " , " ")
+                                                    .trim()
                                             }
                                         },
                                         label = { Text(word) },
@@ -390,12 +403,12 @@ fun FavoritePreviewOverlay(
                             label = "matchCount"
                         ) { count ->
                             val statusText = when {
-                                count < 0 -> stringResource(R.string.favorite_preview_hint)
-                                count == 1 -> stringResource(R.string.favorite_preview_single_match)
-                                else -> stringResource(R.string.favorite_preview_matches, count)
+                                count < 0 -> stringResource(R.string.watchlist_preview_hint)
+                                count == 1 -> stringResource(R.string.watchlist_preview_single_match)
+                                else -> stringResource(R.string.watchlist_preview_matches, count)
                             }
                             Text(
-                                text = statusText,
+                                text = "${statusText}.",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (count > 0) {
                                     MaterialTheme.colorScheme.primary
@@ -424,7 +437,7 @@ fun FavoritePreviewOverlay(
                             DiscountCardContent(
                                 item = matchItem,
                                 isDark = isDark,
-                                onClick = null,
+                                onClick = { onToggleDiscountSelection(matchItem.id) },
                                 modifier = Modifier.animateItem(
                                     fadeInSpec = tween(200),
                                     placementSpec = spring(
@@ -445,9 +458,9 @@ fun FavoritePreviewOverlay(
 @Preview("Light")
 @Preview("Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-fun FavoritePreviewOverlayPreview() {
+fun Search() {
     PrismatTheme {
-        FavoritePreviewOverlay(
+        SearchOverlay(
             discount = TestData.willysDiscounts[0],
             startBoundsInRoot = Rect.Zero,
             suggestions = TestData.uniqueFirstWords.take(6),

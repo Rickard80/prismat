@@ -11,5 +11,5 @@ data class Discount(
     val comparePrice: String,
     val store: SupportedStores,
     val isSelected: Boolean,
-    val isFavorite: Boolean,
+    val onWatchlist: Boolean,
 )

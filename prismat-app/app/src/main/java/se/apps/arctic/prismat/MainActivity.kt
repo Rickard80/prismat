@@ -19,7 +19,7 @@ import se.apps.arctic.prismat.data.NetworkMonitor
 import se.apps.arctic.prismat.domain.model.ApiState
 import se.apps.arctic.prismat.domain.model.Constants
 import se.apps.arctic.prismat.domain.viewmodels.DiscountViewModel
-import se.apps.arctic.prismat.presentation.discounts.DiscountScreen
+import se.apps.arctic.prismat.presentation.discountscreen.DiscountScreen
 import se.apps.arctic.prismat.presentation.errorscreen.ErrorScreen
 import se.apps.arctic.prismat.presentation.loadingscreen.LoadingScreen
 import se.apps.arctic.prismat.ui.theme.PrismatTheme

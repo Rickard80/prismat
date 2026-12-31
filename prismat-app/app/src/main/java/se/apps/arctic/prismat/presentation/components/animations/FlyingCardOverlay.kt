@@ -1,4 +1,4 @@
-package se.apps.arctic.prismat.presentation.components
+package se.apps.arctic.prismat.presentation.components.animations
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -31,6 +31,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
+import se.apps.arctic.prismat.presentation.components.DiscountCardContent
 import kotlin.math.roundToInt
 
 private const val MIN_FLIGHT_SCALE = 0.16f

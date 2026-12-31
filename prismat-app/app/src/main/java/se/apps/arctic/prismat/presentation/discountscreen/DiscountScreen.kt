@@ -1,4 +1,4 @@
-package se.apps.arctic.prismat.presentation.discounts
+package se.apps.arctic.prismat.presentation.discountscreen
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
@@ -20,18 +20,18 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,18 +47,18 @@ import se.apps.arctic.prismat.domain.model.ApiState
 import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
 import se.apps.arctic.prismat.domain.viewmodels.DiscountViewModel
-import se.apps.arctic.prismat.domain.viewmodels.FilterViewModel
 import se.apps.arctic.prismat.presentation.components.DiscountItem
-import se.apps.arctic.prismat.presentation.components.FavoritePreviewOverlay
-import se.apps.arctic.prismat.presentation.components.FlyingCardEvent
-import se.apps.arctic.prismat.presentation.components.FlyingCardOverlay
 import se.apps.arctic.prismat.presentation.components.RemoveConfirmationBottomBar
-import se.apps.arctic.prismat.presentation.components.SaveFavoriteBottomSheet
+import se.apps.arctic.prismat.presentation.components.animations.FlyingCardEvent
+import se.apps.arctic.prismat.presentation.components.animations.FlyingCardOverlay
 import se.apps.arctic.prismat.presentation.components.filterbar.FilterBar
 import se.apps.arctic.prismat.presentation.errorscreen.ErrorScreen
-import se.apps.arctic.prismat.presentation.favorites.FavoritesHeader
-import se.apps.arctic.prismat.presentation.favorites.FavoritesManagerDetailView
 import se.apps.arctic.prismat.presentation.onboardingscreen.OnboardingScreen
+import se.apps.arctic.prismat.presentation.searchoverlay.SearchOverlay
+import se.apps.arctic.prismat.presentation.util.RectSaver
+import se.apps.arctic.prismat.presentation.watchlist.WatchlistDetailView
+import se.apps.arctic.prismat.presentation.watchlist.WatchlistHeader
+import se.apps.arctic.prismat.presentation.watchlist.WatchlistManagerDetailView
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
 import se.apps.arctic.prismat.ui.theme.spacing
@@ -72,11 +72,11 @@ fun DiscountScreen(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
 
-    val currentDiscounts by remember { derivedStateOf { discounts.value } }
-    val filterModel = remember {
-        FilterViewModel(
+    val currentDiscounts = discounts.value
+    val filterModel = remember(discountViewModel) {
+        discountViewModel.getOrCreateFilterViewModel(
             allDiscounts = currentDiscounts,
-            defaultFilter,
+            defaultFilter = defaultFilter,
             context = context
         )
     }
@@ -87,13 +87,13 @@ fun DiscountScreen(
         }
     }
 
-    val listStates = remember {
-        FilterType.entries.associateWith { LazyListState() }
+    val listStates = FilterType.entries.associateWith { filterType ->
+        key(filterType) { rememberLazyListState() }
     }
     val filterButtonCenters = remember { mutableStateMapOf<FilterType, Offset>() }
     val activeFlights = remember { mutableStateListOf<FlyingCardEvent>() }
-    var nextFlightId by remember { mutableLongStateOf(0L) }
-    var swipeStartBounds by remember { mutableStateOf(Rect.Zero) }
+    var nextFlightId by rememberSaveable { mutableLongStateOf(0L) }
+    var swipeStartBounds by rememberSaveable(stateSaver = RectSaver) { mutableStateOf(Rect.Zero) }
 
     fun launchFlight(
         item: Discount,
@@ -119,8 +119,8 @@ fun DiscountScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         if (discounts.value.isEmpty()) {
             ErrorScreen(ApiState.NO_DISCOUNTS)
-        } else if (filterModel.showAllFavoritesView) {
-            FavoritesManagerDetailView(
+        } else if (filterModel.showAllWatchlistView) {
+            WatchlistManagerDetailView(
                 savedQueries = filterModel.savedFreetextQueries,
                 onUpdateQuery = { oldQuery, newQuery ->
                     filterModel.updateFreetextQuery(oldQuery, newQuery)
@@ -128,7 +128,7 @@ fun DiscountScreen(
                 onRemoveQuery = { query ->
                     filterModel.promptDeleteFreetextQuery(query)
                 },
-                onBack = { filterModel.closeAllFavoritesSheet() }
+                onBack = { filterModel.closeAllWatchlistSheet() }
             )
         } else {
             Column(
@@ -139,7 +139,7 @@ fun DiscountScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     androidx.compose.animation.AnimatedVisibility(
-                        visible = !filterModel.showFavoritePreview,
+                        visible = !filterModel.showWatchlistPreview,
                         enter = fadeIn(tween(240)) + scaleIn(
                             initialScale = 0.94f,
                             animationSpec = spring(
@@ -152,16 +152,16 @@ fun DiscountScreen(
                     ) {
                         Column(modifier = Modifier.fillMaxSize()) {
                             AnimatedVisibility(
-                                visible = filterModel.selectedFilter == FilterType.FAVORITE,
+                                visible = filterModel.selectedFilter == FilterType.WATCHLIST,
                                 enter = fadeIn() + expandVertically(),
                                 exit = fadeOut() + shrinkVertically()
                             ) {
-                                FavoritesHeader(
+                                WatchlistHeader(
                                     savedQueries = filterModel.savedFreetextQueries,
-                                    onAddFavorite = { filterModel.openAddFavoritePreview() },
-                                    onEditQuery = { query -> filterModel.openEditFavoriteSheet(query) },
+                                    onAddWatchlist = { filterModel.openAddWatchlistPreview() },
+                                    onEditQuery = { query -> filterModel.openEditWatchlistSheet(query) },
                                     onRemoveQuery = { query -> filterModel.promptDeleteFreetextQuery(query) },
-                                    onOpenAllFavorites = { filterModel.openAllFavoritesSheet() }
+                                    onOpenAllWatchlist = { filterModel.openAllWatchlistSheet() }
                                 )
                             }
 
@@ -195,7 +195,7 @@ fun DiscountScreen(
                                                 swipeStartBounds = bounds
                                                 filterModel.onSwipeLeftDiscount(discount)
                                             },
-                                            enableSwipe = filterModel.selectedFilter != FilterType.FAVORITE,
+                                            enableSwipe = filterModel.selectedFilter != FilterType.WATCHLIST,
                                             modifier = Modifier.animateItem()
                                         )
                                     }
@@ -204,8 +204,8 @@ fun DiscountScreen(
                         }
                     }
 
-                    val pendingDiscount = filterModel.pendingDiscountForFavorite
-                    if (filterModel.showFavoritePreview && pendingDiscount != null) {
+                    val pendingDiscount = filterModel.pendingDiscountForWatchlist
+                    if (filterModel.showWatchlistPreview && pendingDiscount != null) {
                         val suggestions = remember(pendingDiscount) {
                             if (pendingDiscount.id == -1) {
                                 filterModel.uniqueFirstWords.take(8)
@@ -216,16 +216,22 @@ fun DiscountScreen(
                                 )
                             }
                         }
-                        FavoritePreviewOverlay(
+                        SearchOverlay(
                             discount = pendingDiscount,
                             startBoundsInRoot = swipeStartBounds,
                             suggestions = suggestions,
                             matchingDiscountsForQuery = { query ->
                                 filterModel.findMatchesForQuery(query)
                             },
+                            isDiscountSelected = { discountId ->
+                                filterModel.selectedDiscountIds.contains(discountId)
+                            },
+                            onToggleDiscountSelection = { discountId ->
+                                filterModel.toggleDiscountSelection(discountId)
+                            },
                             onCancel = { _ ->
                                 focusManager.clearFocus()
-                                filterModel.closeFavoritePreview()
+                                filterModel.closeWatchlistPreview()
                             },
                             onSave = { query, exitBounds ->
                                 focusManager.clearFocus()
@@ -233,9 +239,9 @@ fun DiscountScreen(
                                 filterModel.saveFreetextQuery(query, triggerTabBounce = true)
                                 if (!isPlaceholder) {
                                     launchFlight(
-                                        item = pendingDiscount.copy(isFavorite = true),
+                                        item = pendingDiscount.copy(onWatchlist = true),
                                         startBounds = exitBounds,
-                                        targetType = FilterType.FAVORITE
+                                        targetType = FilterType.WATCHLIST
                                     )
                                 }
                             }
@@ -252,27 +258,25 @@ fun DiscountScreen(
                 )
             }
 
-            if (filterModel.showSaveFavoriteSheet) {
-                val suggestions = remember(filterModel.favoriteSheetInitialText, filterModel.pendingDiscountForFavorite) {
-                    val pending = filterModel.pendingDiscountForFavorite
+            if (filterModel.showSearchOverlay) {
+                val suggestions = remember(filterModel.watchlistSheetInitialText, filterModel.pendingDiscountForWatchlist) {
+                    val pending = filterModel.pendingDiscountForWatchlist
                     if (pending != null) {
                         filterModel.extractSuggestionChips(
                             title = pending.title,
                             subtitle = pending.subtitle
                         )
-                    } else if (filterModel.favoriteSheetInitialText.isNotEmpty()) {
+                    } else if (filterModel.watchlistSheetInitialText.isNotEmpty()) {
                         filterModel.extractSuggestionChips(
-                            title = filterModel.favoriteSheetInitialText
+                            title = filterModel.watchlistSheetInitialText
                         )
                     } else {
                         emptyList()
                     }
                 }
-                SaveFavoriteBottomSheet(
-                    initialText = filterModel.favoriteSheetInitialText,
-                    isEditing = filterModel.editingQueryOldValue != null,
-                    suggestions = suggestions,
-                    onDismissRequest = { filterModel.closeSaveFavoriteSheet() },
+                WatchlistDetailView (
+                    initialText = filterModel.watchlistSheetInitialText,
+                    onDismissRequest = { filterModel.closeSearchOverlay() },
                     onSave = { query -> filterModel.saveFreetextQuery(query) }
                 )
             }

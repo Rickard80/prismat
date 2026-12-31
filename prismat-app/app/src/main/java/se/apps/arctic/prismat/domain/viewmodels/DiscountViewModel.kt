@@ -14,6 +14,7 @@ import se.apps.arctic.prismat.domain.SupportedStores
 import se.apps.arctic.prismat.domain.model.ApiState
 import se.apps.arctic.prismat.domain.model.Constants
 import se.apps.arctic.prismat.domain.model.Discount
+import se.apps.arctic.prismat.domain.model.FilterType
 import se.apps.arctic.prismat.domain.model.StoreWillys
 import se.apps.arctic.prismat.domain.model.stores.StoreItem
 import java.util.UUID
@@ -30,6 +31,25 @@ class DiscountViewModel(context: Context) : ViewModel() {
     var apiState by mutableStateOf(ApiState.LOADING)
     var error by mutableStateOf("")
     val hasDiscounts get() = _items.value.isNotEmpty()
+
+    var filterViewModel: FilterViewModel? = null
+        private set
+
+    fun getOrCreateFilterViewModel(
+        allDiscounts: List<Discount>,
+        defaultFilter: FilterType,
+        context: Context
+    ): FilterViewModel {
+        val existing = filterViewModel
+        return if (existing != null) {
+            if (allDiscounts.isNotEmpty()) {
+                existing.allDiscounts = allDiscounts
+            }
+            existing
+        } else {
+            FilterViewModel(allDiscounts, defaultFilter, context).also { filterViewModel = it }
+        }
+    }
 
     suspend fun loadDiscounts() {
         if (gettingStores) { return }
@@ -79,12 +99,9 @@ class DiscountViewModel(context: Context) : ViewModel() {
 
     private suspend fun fetchDiscounts(storeItem: StoreItem): List<Discount> {
         return when (storeItem.name) {
-            SupportedStores.WILLYS -> fetchWillysDiscounts(storeItem.url)
+            SupportedStores.WILLYS -> fetchProductsForStore(storeItem.url, SupportedStores.WILLYS)
+            SupportedStores.PLACEHOLDER_STORE -> mutableListOf<Discount>()
         }
-    }
-
-    private suspend fun fetchWillysDiscounts(url: String): List<Discount> {
-        return fetchProductsForStore(url, SupportedStores.WILLYS)
     }
 
     private suspend fun fetchProductsForStore(url: String, store: SupportedStores): List<Discount> {
@@ -94,7 +111,8 @@ class DiscountViewModel(context: Context) : ViewModel() {
         try {
             product = when (store) {
                 SupportedStores.WILLYS -> apiService.getWillysProducts(url)
-            }
+                SupportedStores.PLACEHOLDER_STORE -> mutableListOf<Discount>()
+            } as StoreWillys
         } catch (e: Exception) {
             error = "fetching discounts: " + (e.localizedMessage ?: ApiState.ERROR.toString())
             apiState = ApiState.ERROR
@@ -135,7 +153,7 @@ class DiscountViewModel(context: Context) : ViewModel() {
                     comparePrice = "${comparePrice}${unit}",
                     store = store,
                     isSelected = false,
-                    isFavorite = false
+                    onWatchlist = false
                 ))
             }
         }

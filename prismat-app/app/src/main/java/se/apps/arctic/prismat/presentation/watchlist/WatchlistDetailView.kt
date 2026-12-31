@@ -1,6 +1,7 @@
-package se.apps.arctic.prismat.presentation.favorites
+package se.apps.arctic.prismat.presentation.watchlist
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -46,15 +48,15 @@ import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.presentation.components.PrismatOutlinedTextField
 import se.apps.arctic.prismat.presentation.components.RemoveConfirmationBottomBar
-import se.apps.arctic.prismat.presentation.favorites.components.AlphabetIndexBar
-import se.apps.arctic.prismat.presentation.favorites.components.FavoriteQueryRow
+import se.apps.arctic.prismat.presentation.watchlist.components.AlphabetIndexBar
+import se.apps.arctic.prismat.presentation.watchlist.components.WatchlistSearchInput
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
 import se.apps.arctic.prismat.ui.theme.discountBadge
 import se.apps.arctic.prismat.ui.theme.spacing
 
 @Composable
-fun FavoritesManagerDetailView(
+fun WatchlistManagerDetailView(
     savedQueries: List<String>,
     onUpdateQuery: (oldQuery: String, newQuery: String) -> Unit,
     onRemoveQuery: (String) -> Unit,
@@ -63,13 +65,22 @@ fun FavoritesManagerDetailView(
     onConfirmDelete: (() -> Unit)? = null,
     onDismissDelete: (() -> Unit)? = null
 ) {
-    var isSearching by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
-    var editingItem by remember { mutableStateOf<String?>(null) }
+    var isSearching by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var editingItem by rememberSaveable { mutableStateOf<String?>(null) }
 
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val searchFocusRequester = remember { FocusRequester() }
+
+    BackHandler {
+        if (isSearching) {
+            isSearching = false
+            searchQuery = ""
+        } else {
+            onBack()
+        }
+    }
 
     LaunchedEffect(isSearching) {
         if (isSearching) {
@@ -106,7 +117,7 @@ fun FavoritesManagerDetailView(
                             PrismatOutlinedTextField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
-                                placeholder = { Text(stringResource(R.string.search_favorites_placeholder)) },
+                                placeholder = { Text(stringResource(R.string.search)) },
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -115,7 +126,7 @@ fun FavoritesManagerDetailView(
                             )
                         } else {
                             Text(
-                                text = stringResource(R.string.favorites_manager_title),
+                                text = stringResource(R.string.watchlist_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -189,7 +200,7 @@ fun FavoritesManagerDetailView(
                                 }
 
                                 items(itemsInGroup, key = { it }) { query ->
-                                    FavoriteQueryRow(
+                                    WatchlistSearchInput(
                                         query = query,
                                         isEditing = editingItem == query,
                                         onStartEditing = { editingItem = query },
@@ -240,9 +251,9 @@ fun FavoritesManagerDetailView(
 @Preview("Light")
 @Preview("Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-fun FavoritesManagerDetailViewPreview() {
+fun WatchlistManagerDetailViewPreview() {
     PrismatTheme {
-        FavoritesManagerDetailView(
+        WatchlistManagerDetailView(
             savedQueries = TestData.uniqueFirstWords.take(5),
             onUpdateQuery = { _, _ -> },
             onRemoveQuery = {},

@@ -55,7 +55,7 @@ fun RemoveConfirmationBottomBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = stringResource(R.string.remove_favorite_message, query),
+                text = stringResource(R.string.remove_watchlist_item_message, query),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier

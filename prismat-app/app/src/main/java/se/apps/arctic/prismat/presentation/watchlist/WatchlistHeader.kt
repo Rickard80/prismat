@@ -1,4 +1,4 @@
-package se.apps.arctic.prismat.presentation.favorites
+package se.apps.arctic.prismat.presentation.watchlist
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.SubcomposeMeasureScope
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -45,12 +46,12 @@ private enum class HeaderSlot {
 }
 
 @Composable
-fun FavoritesHeader(
+fun WatchlistHeader(
     savedQueries: List<String>,
-    onAddFavorite: () -> Unit,
+    onAddWatchlist: () -> Unit,
     onEditQuery: (String) -> Unit,
     onRemoveQuery: (String) -> Unit,
-    onOpenAllFavorites: () -> Unit,
+    onOpenAllWatchlist: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val newestFirstQueries = savedQueries.reversed()
@@ -62,36 +63,36 @@ fun FavoritesHeader(
         )
 
     if (newestFirstQueries.size < MinItemsForAllButton) {
-        SingleRowFavoritesHeader(
+        SingleRowWatchlistHeader(
             queries = newestFirstQueries,
-            onAddFavorite = onAddFavorite,
+            onAddWatchlist = onAddWatchlist,
             onEditQuery = onEditQuery,
             onRemoveQuery = onRemoveQuery,
             modifier = paddedModifier
         )
     } else {
-        AdaptiveTwoRowFavoritesHeader(
+        AdaptiveTwoRowWatchlistHeader(
             queries = newestFirstQueries,
-            onAddFavorite = onAddFavorite,
+            onAddWatchlist = onAddWatchlist,
             onEditQuery = onEditQuery,
             onRemoveQuery = onRemoveQuery,
-            onOpenAllFavorites = onOpenAllFavorites,
+            onOpenAllWatchlist = onOpenAllWatchlist,
             modifier = paddedModifier
         )
     }
 }
 
 @Composable
-private fun SingleRowFavoritesHeader(
+private fun SingleRowWatchlistHeader(
     queries: List<String>,
-    onAddFavorite: () -> Unit,
+    onAddWatchlist: () -> Unit,
     onEditQuery: (String) -> Unit,
     onRemoveQuery: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(modifier = modifier) {
-        AddFavoriteChip(onClick = onAddFavorite)
-        FavoriteChipsRow(
+        AddWatchlistChip(onClick = onAddWatchlist)
+        WatchlistChipsRow(
             queries = queries,
             onEditQuery = onEditQuery,
             onRemoveQuery = onRemoveQuery,
@@ -101,12 +102,12 @@ private fun SingleRowFavoritesHeader(
 }
 
 @Composable
-private fun AdaptiveTwoRowFavoritesHeader(
+private fun AdaptiveTwoRowWatchlistHeader(
     queries: List<String>,
-    onAddFavorite: () -> Unit,
+    onAddWatchlist: () -> Unit,
     onEditQuery: (String) -> Unit,
     onRemoveQuery: (String) -> Unit,
-    onOpenAllFavorites: () -> Unit,
+    onOpenAllWatchlist: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val chipSpacing = Theme.spacing.quarter
@@ -114,10 +115,10 @@ private fun AdaptiveTwoRowFavoritesHeader(
     SubcomposeLayout(modifier = modifier) { constraints ->
         val chipSpacingPx = chipSpacing.roundToPx()
         val addMeasurable = subcompose(HeaderSlot.AddButton) {
-            AddFavoriteChip(onClick = onAddFavorite)
+            AddWatchlistChip(onClick = onAddWatchlist)
         }.first()
         val allMeasurable = subcompose(HeaderSlot.AllButton) {
-            AllFavoritesChip(totalCount = queries.size, onClick = onOpenAllFavorites)
+            AllWatchlistChip(totalCount = queries.size, onClick = onOpenAllWatchlist)
         }.first()
 
         val twoRowLeftWidth = maxOf(
@@ -145,7 +146,7 @@ private fun AdaptiveTwoRowFavoritesHeader(
             val addPlaceable = addMeasurable.measure(Constraints())
             val rowWidth = (constraints.maxWidth - addPlaceable.width).coerceAtLeast(0)
             val row1Placeable = subcompose(HeaderSlot.Row1) {
-                FavoriteChipsRow(
+                WatchlistChipsRow(
                     queries = queries,
                     onEditQuery = onEditQuery,
                     onRemoveQuery = onRemoveQuery
@@ -167,14 +168,14 @@ private fun AdaptiveTwoRowFavoritesHeader(
             (constraints.maxWidth - twoRowLeftWidth).coerceAtLeast(0)
         )
         val row1Placeable = subcompose(HeaderSlot.Row1) {
-            FavoriteChipsRow(
+            WatchlistChipsRow(
                 queries = row1Queries,
                 onEditQuery = onEditQuery,
                 onRemoveQuery = onRemoveQuery
             )
         }.first().measure(rowConstraints)
         val row2Placeable = subcompose(HeaderSlot.Row2) {
-            FavoriteChipsRow(
+            WatchlistChipsRow(
                 queries = row2Queries,
                 onEditQuery = onEditQuery,
                 onRemoveQuery = onRemoveQuery
@@ -204,7 +205,7 @@ private fun SubcomposeMeasureScope.measureFittingChipCount(
     for (index in queries.indices) {
         val query = queries[index]
         val chipWidth = subcompose("measure_$index") {
-            FavoriteChip(
+            WatchlistChip(
                 query = query,
                 onEdit = { onEditQuery(query) },
                 onRemove = { onRemoveQuery(query) }
@@ -221,31 +222,36 @@ private fun SubcomposeMeasureScope.measureFittingChipCount(
 }
 
 @Composable
-private fun AddFavoriteChip(
+private fun AddWatchlistChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     AssistChip(
         onClick = onClick,
-        label = { Text(stringResource(R.string.add_favorite)) },
+        label = {
+            Text(
+                text = stringResource(R.string.search_discount),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth())
+        },
         colors = AssistChipDefaults.assistChipColors(
             containerColor = MaterialTheme.colorScheme.primary,
             labelColor = onSurfaceLight,
             leadingIconContentColor = onSurfaceLight
         ),
-        modifier = modifier
+        modifier = modifier.fillMaxWidth()
     )
 }
 
 @Composable
-private fun AllFavoritesChip(
+private fun AllWatchlistChip(
     totalCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     AssistChip(
         onClick = onClick,
-        label = { Text(stringResource(R.string.view_all_favorites, totalCount)) },
+        label = { Text(stringResource(R.string.view_watchlist, totalCount)) },
         trailingIcon = {
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
@@ -263,7 +269,7 @@ private fun AllFavoritesChip(
 }
 
 @Composable
-private fun FavoriteChipsRow(
+private fun WatchlistChipsRow(
     queries: List<String>,
     onEditQuery: (String) -> Unit,
     onRemoveQuery: (String) -> Unit,
@@ -284,7 +290,7 @@ private fun FavoriteChipsRow(
         modifier = modifier.fillMaxWidth()
     ) {
         items(queries, key = { it }) { query ->
-            FavoriteChip(
+            WatchlistChip(
                 query = query,
                 onEdit = { onEditQuery(query) },
                 onRemove = { onRemoveQuery(query) }
@@ -294,7 +300,7 @@ private fun FavoriteChipsRow(
 }
 
 @Composable
-private fun FavoriteChip(
+private fun WatchlistChip(
     query: String,
     onEdit: () -> Unit,
     onRemove: () -> Unit,
@@ -327,14 +333,14 @@ private fun FavoriteChip(
 @Preview("Light")
 @Preview("Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-fun FavoritesHeaderPreview() {
+fun WatchlistHeaderPreview() {
     PrismatTheme {
-        FavoritesHeader(
+        WatchlistHeader(
             savedQueries = TestData.uniqueFirstWords.take(15),
-            onAddFavorite = {},
+            onAddWatchlist = {},
             onEditQuery = {},
             onRemoveQuery = {},
-            onOpenAllFavorites = {}
+            onOpenAllWatchlist = {}
         )
     }
 }

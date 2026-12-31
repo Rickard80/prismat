@@ -5,13 +5,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,7 +16,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import se.apps.arctic.prismat.R
@@ -28,18 +23,20 @@ import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.domain.model.Constants.GOLDEN_RATIO
 import se.apps.arctic.prismat.domain.model.FilterType
 import se.apps.arctic.prismat.domain.viewmodels.DiscountViewModel
-import se.apps.arctic.prismat.presentation.discounts.DiscountScreen
+import se.apps.arctic.prismat.expansions.toFormattedMarkdown
+import se.apps.arctic.prismat.presentation.discountscreen.DiscountScreen
+import se.apps.arctic.prismat.presentation.loadingscreen.LoadingScreen
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
 import se.apps.arctic.prismat.ui.theme.spacing
 
 @Composable
 fun OnboardingScreen(filter: FilterType, modifier: Modifier = Modifier) {
-    val emptySelectionText = if (filter == FilterType.SELECTED) R.string.onboarding_selected else R.string.onboarding_favorites
     val onboardingImage = if (filter == FilterType.SELECTED) R.drawable.onboarding_tap else R.drawable.onboarding_swipe
+    val annotatedText = if (filter === FilterType.SELECTED) R.string.onboarding_selected else R.string.onboarding_watchlist
 
     when (filter) {
-        FilterType.SELECTED, FilterType.FAVORITE -> {
+        FilterType.SELECTED, FilterType.WATCHLIST -> {
             Column(
                 modifier = modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -55,8 +52,7 @@ fun OnboardingScreen(filter: FilterType, modifier: Modifier = Modifier) {
                     contentScale = ContentScale.FillWidth
                 )
                 Text(
-                    text = stringResource(emptySelectionText),
-                    textAlign = TextAlign.Center,
+                    text = stringResource(annotatedText).toFormattedMarkdown(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.normal),
                     color = Theme.colorScheme.onSurface
                 )
@@ -64,17 +60,7 @@ fun OnboardingScreen(filter: FilterType, modifier: Modifier = Modifier) {
             }
         }
         else -> {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.width(64.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.secondary
-                )
-            }
+            LoadingScreen()
         }
     }
 }
@@ -82,13 +68,13 @@ fun OnboardingScreen(filter: FilterType, modifier: Modifier = Modifier) {
 @Preview(name = "Light mode")
 @Preview(name = "Dark mode", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-fun LoadingScreenPreview() {
+fun OnboardingScreenPreview() {
     val context = LocalContext.current
     val discountViewmodel = DiscountViewModel(context)
-    val nonSelectedItem = TestData.fakeItem().copy(isSelected = false, isFavorite = false)
+    val nonSelectedItem = TestData.fakeItem().copy(isSelected = false, onWatchlist = false)
     discountViewmodel.overwriteDiscounts(mutableListOf(nonSelectedItem))
 
     PrismatTheme {
-        DiscountScreen(discountViewmodel, FilterType.FAVORITE)
+        DiscountScreen(discountViewmodel, FilterType.SELECTED)
     }
 }

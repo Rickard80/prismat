@@ -24,7 +24,7 @@ class PrismatDataStore(private val context: Context) {
 
         private fun storeUrlKey(storeName: String) = stringPreferencesKey("store_url_$storeName")
         private fun selectedDiscountsKey(storeName: String) = stringPreferencesKey("selected_discounts_${storeName}")
-        private fun favoritesDiscountsKey(storeName: String) = stringPreferencesKey("favorite_discounts_${storeName}")
+        private fun watchlistDiscountsKey(storeName: String) = stringPreferencesKey("watchlist_discounts_${storeName}")
         private fun discountListKey(storeName: String) = stringPreferencesKey("discount_list_$storeName")
     }
 
@@ -61,7 +61,7 @@ class PrismatDataStore(private val context: Context) {
 
     fun deleteStoreInformation(storeName: String, preferences: MutablePreferences) {
         preferences.remove(selectedDiscountsKey(storeName))
-        preferences.remove(favoritesDiscountsKey(storeName))
+        preferences.remove(watchlistDiscountsKey(storeName))
         preferences.remove(discountListKey(storeName))
     }
 

@@ -67,7 +67,7 @@ fun FilterBar(
                 if (type != FilterType.NONE) {
                     val consumeTrigger = when (type) {
                         FilterType.SELECTED -> filterViewModel.selectedConsumeTrigger
-                        FilterType.FAVORITE -> filterViewModel.favoriteConsumeTrigger
+                        FilterType.WATCHLIST -> filterViewModel.watchlistConsumeTrigger
                         else -> 0L
                     }
                     FilterButton(

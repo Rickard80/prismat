@@ -42,6 +42,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.TestData
+import se.apps.arctic.prismat.domain.SupportedStores
 import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
 import se.apps.arctic.prismat.presentation.components.filterbar.FilterButton
@@ -90,16 +92,28 @@ fun DiscountItem(
     val density = LocalDensity.current
     var cardBounds by remember { mutableStateOf(Rect.Zero) }
 
+    val handleSwipe: () -> Unit = {
+        if (onSwipeLeftWithBounds != null && cardBounds != Rect.Zero) {
+            onSwipeLeftWithBounds(cardBounds)
+        } else {
+            onSwipeLeft()
+        }
+    }
+
+    val handleClick: () -> Unit = {
+        if (onClickWithBounds != null && cardBounds != Rect.Zero) {
+            onClickWithBounds(cardBounds)
+        } else {
+            onClick()
+        }
+    }
+
     val dismissState = key(item.id) {
         rememberSwipeToDismissBoxState(
             positionalThreshold = { with(density) { 75.dp.toPx() } },
             confirmValueChange = { dismissValue ->
                 if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
-                    if (onSwipeLeftWithBounds != null && cardBounds != Rect.Zero) {
-                        onSwipeLeftWithBounds(cardBounds)
-                    } else {
-                        onSwipeLeft()
-                    }
+                    handleSwipe()
                     false
                 } else {
                     false
@@ -118,26 +132,14 @@ fun DiscountItem(
         backgroundContent = {
             DiscountSwipeBackground(
                 isDark = isDark,
-                onFavoriteClick = {
-                    if (onSwipeLeftWithBounds != null && cardBounds != Rect.Zero) {
-                        onSwipeLeftWithBounds(cardBounds)
-                    } else {
-                        onSwipeLeft()
-                    }
-                }
+                onFavoriteClick = handleSwipe
             )
         }
     ) {
         DiscountCardContent(
             item = item,
             isDark = isDark,
-            onClick = {
-                if (onClickWithBounds != null && cardBounds != Rect.Zero) {
-                    onClickWithBounds(cardBounds)
-                } else {
-                    onClick()
-                }
-            }
+            onClick = handleClick
         )
     }
 }
@@ -320,11 +322,11 @@ private fun DiscountFooterRow(
     ) {
         if (item.isSelected) {
             FilterButtonSmall(FilterType.SELECTED)
-        } else if (item.isFavorite) {
-            FilterButtonSmall(FilterType.FAVORITE)
+        } else if (item.onWatchlist) {
+            FilterButtonSmall(FilterType.WATCHLIST)
         }
 
-        Store(name = item.store.name, color = willys, modifier = Modifier.weight(1f))
+        Store(store = item.store, modifier = Modifier.weight(1f))
 
         DiscountSign(discount = item.discount, isDark = isDark, modifier = Modifier.padding(top = 1.dp))
     }
@@ -341,16 +343,25 @@ private fun FilterButtonSmall(filterType: FilterType) {
 }
 
 @Composable
-private fun Store(name: String, color: Color, modifier: Modifier) {
+private fun Store(store: SupportedStores, modifier: Modifier) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .background(color, RoundedCornerShape(4.dp))
-                .size(6.dp)
-        )
+        val color = when (store) {
+            SupportedStores.WILLYS -> willys
+            else -> null
+        }
+
+        val storeName = if (store == SupportedStores.PLACEHOLDER_STORE) stringResource(R.string.placeholder_store) else store.name
+
+        if (color != null) {
+            Box(
+                modifier = Modifier
+                    .background(color, RoundedCornerShape(4.dp))
+                    .size(6.dp)
+            )
+        }
 
         Text(
-            text = name,
+            text = storeName,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = Theme.spacing.quarter)
@@ -408,7 +419,7 @@ fun DiscountItemSelectedPreview() {
 fun DiscountItemFaultyPreview() {
     PrismatTheme {
         DiscountItem(
-            item = TestData.willysDiscounts[2].copy(isFavorite = true),
+            item = TestData.willysDiscounts[2].copy(onWatchlist = true),
             onClick = {}
         )
     }

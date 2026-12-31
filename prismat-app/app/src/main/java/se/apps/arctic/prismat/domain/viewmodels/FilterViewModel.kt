@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.PrismatDataStore
+import se.apps.arctic.prismat.domain.SupportedStores
 import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
 
@@ -29,17 +30,17 @@ class FilterViewModel(
     var savedFreetextQueries by mutableStateOf<List<String>>(emptyList())
 
     var selectedConsumeTrigger by mutableStateOf(0L)
-    var favoriteConsumeTrigger by mutableStateOf(0L)
+    var watchlistConsumeTrigger by mutableStateOf(0L)
 
     // UI Navigation and Modal States
-    var showSaveFavoriteSheet by mutableStateOf(false)
-    var showFavoritePreview by mutableStateOf(false)
-    var favoriteSheetInitialText by mutableStateOf("")
+    var showSearchOverlay by mutableStateOf(false)
+    var showWatchlistPreview by mutableStateOf(false)
+    var watchlistSheetInitialText by mutableStateOf("")
     var editingQueryOldValue by mutableStateOf<String?>(null)
-    var pendingDiscountForFavorite by mutableStateOf<Discount?>(null)
+    var pendingDiscountForWatchlist by mutableStateOf<Discount?>(null)
 
     var queryToDeleteConfirm by mutableStateOf<String?>(null)
-    var showAllFavoritesView by mutableStateOf(false)
+    var showAllWatchlistView by mutableStateOf(false)
 
     init {
         if (prismatDataStore != null) {
@@ -93,7 +94,7 @@ class FilterViewModel(
             .map { discount ->
                 discount.copy(
                     isSelected = selectedDiscountIds.contains(discount.id),
-                    isFavorite = isDiscountMatchingFreetext(discount)
+                    onWatchlist = isDiscountMatchingFreetext(discount)
                 )
             }
     }
@@ -102,7 +103,7 @@ class FilterViewModel(
         val now = System.currentTimeMillis()
         when (filterType) {
             FilterType.SELECTED -> selectedConsumeTrigger = now
-            FilterType.FAVORITE -> favoriteConsumeTrigger = now
+            FilterType.WATCHLIST -> watchlistConsumeTrigger = now
             else -> Unit
         }
     }
@@ -112,21 +113,21 @@ class FilterViewModel(
             FilterType.ALL -> allDiscounts.map { discount ->
                 discount.copy(
                     isSelected = selectedDiscountIds.contains(discount.id),
-                    isFavorite = isDiscountMatchingFreetext(discount)
+                    onWatchlist = isDiscountMatchingFreetext(discount)
                 )
             }
             FilterType.SELECTED -> allDiscounts.filter { it.id in selectedDiscountIds }.map { discount ->
                 discount.copy(
                     isSelected = false,
-                    isFavorite = isDiscountMatchingFreetext(discount)
+                    onWatchlist = isDiscountMatchingFreetext(discount)
                 )
             }
-            FilterType.FAVORITE -> allDiscounts.filter { discount ->
+            FilterType.WATCHLIST -> allDiscounts.filter { discount ->
                 isDiscountMatchingFreetext(discount)
             }.map { discount ->
                 discount.copy(
                     isSelected = selectedDiscountIds.contains(discount.id),
-                    isFavorite = false
+                    onWatchlist = false
                 )
             }
             else -> emptyList()
@@ -138,6 +139,7 @@ class FilterViewModel(
         if (prismatDataStore != null) {
             viewModelScope.launch {
                 cancelDeleteFreetextQuery()
+                closeSearchOverlay()
                 prismatDataStore.saveSelectedFilter(filterType.name)
             }
         }
@@ -162,59 +164,61 @@ class FilterViewModel(
     }
 
     fun onSwipeLeftDiscount(discount: Discount) {
-        pendingDiscountForFavorite = discount
-        favoriteSheetInitialText = "" // Empty initial text when adding favorite from swipe
+        pendingDiscountForWatchlist = discount
+        watchlistSheetInitialText = "" // Empty initial text when adding favorite from swipe
         editingQueryOldValue = null
-        showSaveFavoriteSheet = false
-        showFavoritePreview = true
+        showSearchOverlay = false
+        showWatchlistPreview = true
     }
 
-    fun openAddFavoritePreview() {
+    fun openAddWatchlistPreview() {
         val sampleWords = uniqueFirstWords.take(3).joinToString(separator = ", ")
         val titleText = appContext?.getString(R.string.placeholder_title, sampleWords) ?: "E.g. $sampleWords…"
         val subtitleText = appContext?.getString(R.string.placeholder_subtitle) ?: "detail description"
         val comparePriceText = appContext?.getString(R.string.placeholder_compare_price) ?: "unit price"
+        val priceText = appContext?.getString(R.string.placeholder_discount) ?: "discount"
 
         cancelDeleteFreetextQuery()
 
-        pendingDiscountForFavorite = Discount(
+        pendingDiscountForWatchlist = Discount(
             id = -1,
             title = titleText,
             subtitle = subtitleText,
-            price = "---",
+            price = priceText,
             discount = 0,
             comparePrice = comparePriceText,
-            store = se.apps.arctic.prismat.domain.SupportedStores.WILLYS,
+            store = SupportedStores.PLACEHOLDER_STORE,
             isSelected = false,
-            isFavorite = false
+            onWatchlist = false
         )
-        favoriteSheetInitialText = ""
+        watchlistSheetInitialText = ""
         editingQueryOldValue = null
-        showSaveFavoriteSheet = false
-        showFavoritePreview = true
+        showSearchOverlay = false
+        showWatchlistPreview = true
     }
 
-    fun openEditFavoriteSheet(query: String) {
+    fun openEditWatchlistSheet(query: String) {
         cancelDeleteFreetextQuery()
-        pendingDiscountForFavorite = null
-        favoriteSheetInitialText = query // Prefilled with query being edited
+        pendingDiscountForWatchlist = null
+        watchlistSheetInitialText = query // Prefilled with query being edited
         editingQueryOldValue = query
-        showFavoritePreview = false
-        showSaveFavoriteSheet = true
+        showWatchlistPreview = false
+        showSearchOverlay = true
     }
 
-    fun closeFavoritePreview() {
-        showFavoritePreview = false
-        pendingDiscountForFavorite = null
+    fun closeWatchlistPreview() {
+        showWatchlistPreview = false
+        pendingDiscountForWatchlist = null
         editingQueryOldValue = null
-        favoriteSheetInitialText = ""
+        watchlistSheetInitialText = ""
     }
 
-    fun closeSaveFavoriteSheet() {
-        showSaveFavoriteSheet = false
-        pendingDiscountForFavorite = null
+    fun closeSearchOverlay() {
+        showSearchOverlay = false
+        pendingDiscountForWatchlist = null
         editingQueryOldValue = null
-        favoriteSheetInitialText = ""
+        watchlistSheetInitialText = ""
+        showWatchlistPreview = false
     }
 
     fun saveFreetextQuery(rawQuery: String, triggerTabBounce: Boolean = true) {
@@ -235,7 +239,7 @@ class FilterViewModel(
             }
             savedFreetextQueries = currentList
             if (triggerTabBounce && editingQueryOldValue == null) {
-                favoriteConsumeTrigger = System.currentTimeMillis()
+                watchlistConsumeTrigger = System.currentTimeMillis()
             }
 
             if (prismatDataStore != null) {
@@ -244,8 +248,8 @@ class FilterViewModel(
                 }
             }
         }
-        closeSaveFavoriteSheet()
-        showFavoritePreview = false
+        closeSearchOverlay()
+        showWatchlistPreview = false
     }
 
     fun updateFreetextQuery(oldQuery: String, rawNewQuery: String) {
@@ -289,14 +293,14 @@ class FilterViewModel(
         queryToDeleteConfirm = null
     }
 
-    fun openAllFavoritesSheet() {
+    fun openAllWatchlistSheet() {
         cancelDeleteFreetextQuery()
-        showAllFavoritesView = true
+        showAllWatchlistView = true
     }
 
-    fun closeAllFavoritesSheet() {
+    fun closeAllWatchlistSheet() {
         cancelDeleteFreetextQuery()
-        showAllFavoritesView = false
+        showAllWatchlistView = false
     }
 
     fun extractSuggestionChips(title: String, subtitle: String? = null): List<String> {
