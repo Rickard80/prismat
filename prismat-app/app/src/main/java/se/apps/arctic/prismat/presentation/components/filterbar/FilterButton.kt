@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
@@ -43,23 +41,8 @@ import kotlinx.coroutines.launch
 import se.apps.arctic.prismat.R
 import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.domain.model.FilterType
-import se.apps.arctic.prismat.domain.viewmodels.FilterViewModel
+import se.apps.arctic.prismat.presentation.viewmodels.AppStateViewModel
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
-
-@Composable
-fun FilterButtonIcon(filterType: FilterType, modifier: Modifier = Modifier) {
-    val iconRes = when (filterType) {
-        FilterType.ALL -> R.drawable.list_dash
-        FilterType.SELECTED -> R.drawable.square_and_pencil
-        else -> R.drawable.star_fill
-    }
-    Icon(
-        painter = painterResource(id = iconRes),
-        contentDescription = filterType.name,
-        tint = Color.Unspecified,
-        modifier = modifier.fillMaxSize(0.4f)
-    )
-}
 
 @Composable
 fun FilterButton(
@@ -197,7 +180,10 @@ fun FilterButtonPreview() {
 
     PrismatTheme {
         FilterBar(
-            filterViewModel = FilterViewModel(fakeItems),
+            appStateViewModel = AppStateViewModel(
+                application = android.app.Application(),
+                allDiscounts = fakeItems
+            ),
             modifier = Modifier.padding(5.dp)
         )
     }

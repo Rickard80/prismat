@@ -10,6 +10,10 @@ val discountBadge = Color(0xFF9A0100)
 // Discount Item Colors
 val discountCardDarkStart = Color(0xFF3F4E66)
 val discountCardDarkEnd = Color(0xFF161D28)
+val discountDarkColors = listOf(
+    discountCardDarkStart,
+    discountCardDarkEnd
+)
 
 // --- Light Mode (Playful, Vibrant & Fun) ---
 val secondaryLight = Color(0xFFF8BC6A)     // Warm Amber

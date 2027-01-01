@@ -9,7 +9,7 @@ data class Discount(
     val price: String,
     val discount: Int,
     val comparePrice: String,
-    val store: SupportedStores,
-    val isSelected: Boolean,
-    val onWatchlist: Boolean,
+    val store: SupportedStores = SupportedStores.WILLYS,
+    val isSelected: Boolean = false,
+    val onWatchlist: Boolean = false,
 )

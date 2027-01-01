@@ -11,30 +11,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import se.apps.arctic.prismat.data.NetworkMonitor
 import se.apps.arctic.prismat.domain.model.ApiState
 import se.apps.arctic.prismat.domain.model.Constants
-import se.apps.arctic.prismat.domain.viewmodels.DiscountViewModel
-import se.apps.arctic.prismat.presentation.discountscreen.DiscountScreen
-import se.apps.arctic.prismat.presentation.errorscreen.ErrorScreen
-import se.apps.arctic.prismat.presentation.loadingscreen.LoadingScreen
+import se.apps.arctic.prismat.presentation.screens.discountscreen.DiscountScreen
+import se.apps.arctic.prismat.presentation.screens.errorscreen.ErrorScreen
+import se.apps.arctic.prismat.presentation.screens.loadingscreen.LoadingScreen
+import se.apps.arctic.prismat.presentation.viewmodels.RepositoryViewModel
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
 
 class MainActivity : AppCompatActivity() {
-    private val discountViewModel: DiscountViewModel by viewModels {
-        object : ViewModelProvider.Factory {
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                @Suppress("UNCHECKED_CAST")
-                return DiscountViewModel(application) as T
-            }
-        }
-    }
+    private val repositoryViewModel: RepositoryViewModel by viewModels()
     private lateinit var networkMonitor: NetworkMonitor
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,7 +39,7 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             PrismatTheme(dynamicColor = false) {
-                AppContent(discountViewModel)
+                AppContent(repositoryViewModel)
             }
         }
     }
@@ -57,40 +48,25 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 networkMonitor.isConnected.collect { isConnected ->
-                    if (isConnected) {
-                        if (!discountViewModel.hasDiscounts || discountViewModel.apiState == ApiState.NO_INTERNET || discountViewModel.apiState == ApiState.ERROR) {
-                            loadDiscounts()
-                        }
-                    } else {
-                        if (!discountViewModel.hasDiscounts) {
-                            discountViewModel.apiState = ApiState.NO_INTERNET
-                            discountViewModel.error = getString(ApiState.NO_INTERNET.getText())
-                        }
-                    }
+                    repositoryViewModel.updateNetworkStatus(isConnected)
                 }
             }
-        }
-    }
-
-    private fun loadDiscounts() {
-        lifecycleScope.launch {
-            discountViewModel.loadDiscounts()
         }
     }
 }
 
 @Composable
-fun AppContent(discountViewModel: DiscountViewModel) {
+fun AppContent(repositoryViewModel: RepositoryViewModel) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = Theme.colorScheme.background
     ) {
-        if (discountViewModel.hasDiscounts && discountViewModel.apiState != ApiState.LOADING) {
-            DiscountScreen(discountViewModel)
+        if (repositoryViewModel.hasDiscounts && repositoryViewModel.apiState != ApiState.LOADING) {
+            DiscountScreen(repositoryViewModel)
         } else {
-            when (discountViewModel.apiState) {
+            when (repositoryViewModel.apiState) {
                 ApiState.LOADING -> LoadingScreen()
-                ApiState.SUCCESS -> DiscountScreen(discountViewModel)
+                ApiState.SUCCESS -> DiscountScreen(repositoryViewModel)
                 ApiState.ERROR -> ErrorScreen(ApiState.ERROR)
                 ApiState.NO_INTERNET -> ErrorScreen(ApiState.NO_INTERNET)
                 ApiState.NO_DISCOUNTS -> ErrorScreen(ApiState.NO_DISCOUNTS)

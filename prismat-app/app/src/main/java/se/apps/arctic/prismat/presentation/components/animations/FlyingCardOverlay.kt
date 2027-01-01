@@ -31,7 +31,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import se.apps.arctic.prismat.domain.model.Discount
 import se.apps.arctic.prismat.domain.model.FilterType
-import se.apps.arctic.prismat.presentation.components.DiscountCardContent
+import se.apps.arctic.prismat.presentation.components.discountitem.DiscountCardContent
 import kotlin.math.roundToInt
 
 private const val MIN_FLIGHT_SCALE = 0.16f

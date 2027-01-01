@@ -20,7 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import se.apps.arctic.prismat.data.local.TestData
 import se.apps.arctic.prismat.domain.model.FilterType
-import se.apps.arctic.prismat.domain.viewmodels.FilterViewModel
+import se.apps.arctic.prismat.presentation.viewmodels.AppStateViewModel
 import se.apps.arctic.prismat.ui.theme.PrismatTheme
 import se.apps.arctic.prismat.ui.theme.Theme
 import se.apps.arctic.prismat.ui.theme.discountCardDarkStart
@@ -28,7 +28,7 @@ import se.apps.arctic.prismat.ui.theme.spacing
 
 @Composable
 fun FilterBar(
-    filterViewModel: FilterViewModel,
+    appStateViewModel: AppStateViewModel,
     modifier: Modifier = Modifier,
     onFilterButtonPositioned: (FilterType, Offset) -> Unit = { _, _ -> }
 ) {
@@ -66,19 +66,19 @@ fun FilterBar(
             FilterType.entries.forEach { type ->
                 if (type != FilterType.NONE) {
                     val consumeTrigger = when (type) {
-                        FilterType.SELECTED -> filterViewModel.selectedConsumeTrigger
-                        FilterType.WATCHLIST -> filterViewModel.watchlistConsumeTrigger
+                        FilterType.SELECTED -> appStateViewModel.selectedConsumeTrigger
+                        FilterType.WATCHLIST -> appStateViewModel.watchlistConsumeTrigger
                         else -> 0L
                     }
                     FilterButton(
                         filterType = type,
-                        isSelected = filterViewModel.selectedFilter == type,
+                        isSelected = appStateViewModel.selectedFilter == type,
                         consumeTrigger = consumeTrigger,
                         onCenterPositioned = { center ->
                             onFilterButtonPositioned(type, center)
                         },
                         onClick = {
-                            filterViewModel.setFilter(type)
+                            appStateViewModel.setFilter(type)
                         },
                     )
                 }
@@ -95,7 +95,10 @@ fun FilterBarPreview() {
 
     PrismatTheme {
         FilterBar(
-            filterViewModel = FilterViewModel(fakeItems),
+            appStateViewModel = AppStateViewModel(
+                application = android.app.Application(),
+                allDiscounts = fakeItems
+            ),
             modifier = Modifier.padding(5.dp)
         )
     }

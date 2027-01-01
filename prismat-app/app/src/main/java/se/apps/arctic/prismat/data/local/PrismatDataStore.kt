@@ -65,68 +65,56 @@ class PrismatDataStore(private val context: Context) {
         preferences.remove(discountListKey(storeName))
     }
 
-    /*** ID HANDLER HELPER ***/
+    /*** GENERIC JSON DATASTORE HELPERS ***/
 
-    suspend fun getIds(key: Preferences.Key<String>): Set<Int> {
-        val json = context.dataStore.data.first()[key] ?: return emptySet()
-        val type = object : TypeToken<Set<Int>>() {}.type
+    private suspend inline fun <reified T> getJsonData(key: Preferences.Key<String>): T? {
+        val json = context.dataStore.data.first()[key] ?: return null
         return try {
-            gson.fromJson(json, type) ?: emptySet()
-        } catch (e: Exception) {
-            emptySet()
+            val type = object : TypeToken<T>() {}.type
+            gson.fromJson(json, type)
+        } catch (_: Exception) {
+            null
         }
     }
 
-    suspend fun saveIds(key: Preferences.Key<String>, ids: Set<Int>) {
+    private suspend fun <T> saveJsonData(key: Preferences.Key<String>, data: T) {
         context.dataStore.edit { preferences ->
-            preferences[key] = gson.toJson(ids)
+            preferences[key] = gson.toJson(data)
         }
     }
 
     /*** DISCOUNT IDS ***/
 
     suspend fun getSelectedDiscountIds(storeName: String): Set<Int> {
-        return getIds(selectedDiscountsKey(storeName))
+        return getJsonData<Set<Int>>(selectedDiscountsKey(storeName)) ?: emptySet()
     }
 
     suspend fun saveSelectedDiscountIds(storeName: String, ids: Set<Int>) {
-        return saveIds(selectedDiscountsKey(storeName), ids)
+        saveJsonData(selectedDiscountsKey(storeName), ids)
     }
 
     /*** PERMANENT SAVED FREETEXT QUERIES ***/
 
     suspend fun getSavedFreetextQueries(): List<String> {
-        val json = context.dataStore.data.first()[SAVED_FREETEXT_QUERIES_KEY] ?: return emptyList()
-        val type = object : TypeToken<List<String>>() {}.type
-        return try {
-            gson.fromJson(json, type) ?: emptyList()
-        } catch (e: Exception) {
-            emptyList()
-        }
+        return getJsonData<List<String>>(SAVED_FREETEXT_QUERIES_KEY) ?: emptyList()
     }
 
     suspend fun saveSavedFreetextQueries(queries: List<String>) {
-        context.dataStore.edit { preferences ->
-            preferences[SAVED_FREETEXT_QUERIES_KEY] = gson.toJson(queries)
-        }
+        saveJsonData(SAVED_FREETEXT_QUERIES_KEY, queries)
     }
 
     /*** DISCOUNT LISTS FOR EACH STORE ***/
 
     suspend fun saveDiscountsForUrl(storeName: String, discounts: List<Discount>) {
-        context.dataStore.edit { preferences ->
-            val key = discountListKey(storeName)
-            preferences[key] = gson.toJson(discounts)
-        }
+        saveJsonData(discountListKey(storeName), discounts)
     }
 
     suspend fun getDiscountsForUrl(storeName: String): List<Discount> {
-        val json = context.dataStore.data.first()[discountListKey(storeName)] ?: return emptyList()
-        val type = object : TypeToken<List<Discount>>() {}.type
-        return try {
-            gson.fromJson(json, type) ?: emptyList()
-        } catch (e: Exception) {
-            emptyList()
+        val discounts = getJsonData<List<Discount>>(discountListKey(storeName)) ?: emptyList()
+        // Filter out any legacy invalid cached items with null fields from reflection
+        return discounts.filter { item ->
+            @Suppress("SENSELESS_COMPARISON")
+            item != null && item.store != null
         }
     }
 }
