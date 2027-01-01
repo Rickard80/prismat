@@ -258,22 +258,7 @@ fun DiscountScreen(
                 )
             }
 
-            if (filterModel.showSearchOverlay) {
-                val suggestions = remember(filterModel.watchlistSheetInitialText, filterModel.pendingDiscountForWatchlist) {
-                    val pending = filterModel.pendingDiscountForWatchlist
-                    if (pending != null) {
-                        filterModel.extractSuggestionChips(
-                            title = pending.title,
-                            subtitle = pending.subtitle
-                        )
-                    } else if (filterModel.watchlistSheetInitialText.isNotEmpty()) {
-                        filterModel.extractSuggestionChips(
-                            title = filterModel.watchlistSheetInitialText
-                        )
-                    } else {
-                        emptyList()
-                    }
-                }
+            if (filterModel.showEditWatchListItemSheet) {
                 WatchlistDetailView (
                     initialText = filterModel.watchlistSheetInitialText,
                     onDismissRequest = { filterModel.closeSearchOverlay() },

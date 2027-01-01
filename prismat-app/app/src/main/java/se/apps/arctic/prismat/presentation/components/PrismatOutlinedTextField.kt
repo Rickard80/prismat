@@ -58,7 +58,7 @@ fun PrismatOutlinedTextField(
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors(
         focusedLabelColor = MaterialTheme.colorScheme.inversePrimary
     ),
-    contentPadding: PaddingValues = OutlinedTextFieldDefaults.contentPadding(
+    contentPadding: PaddingValues = OutlinedTextFieldDefaults.contentPaddingWithoutLabel(
         top = 8.dp,
         bottom = 8.dp,
         start = 12.dp,

@@ -33,16 +33,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -72,7 +72,7 @@ import se.apps.arctic.prismat.ui.theme.spacing
 import se.apps.arctic.prismat.ui.theme.willys
 
 val discountRowMinHeight = 24.dp
-val leftHandWeight = 0.7F
+const val leftHandWeight = 0.7F
 private val discountDarkColors = listOf(
     discountCardDarkStart,
     discountCardDarkEnd
@@ -82,11 +82,11 @@ private val discountDarkColors = listOf(
 fun DiscountItem(
     item: Discount,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     onSwipeLeft: () -> Unit = {},
     enableSwipe: Boolean = true,
     onClickWithBounds: ((Rect) -> Unit)? = null,
-    onSwipeLeftWithBounds: ((Rect) -> Unit)? = null,
-    modifier: Modifier = Modifier
+    onSwipeLeftWithBounds: ((Rect) -> Unit)? = null
 ) {
     val isDark = isSystemInDarkTheme()
     val density = LocalDensity.current
@@ -108,17 +108,10 @@ fun DiscountItem(
         }
     }
 
+    val coroutineScope = rememberCoroutineScope()
     val dismissState = key(item.id) {
         rememberSwipeToDismissBoxState(
-            positionalThreshold = { with(density) { 75.dp.toPx() } },
-            confirmValueChange = { dismissValue ->
-                if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
-                    handleSwipe()
-                    false
-                } else {
-                    false
-                }
-            }
+            positionalThreshold = { with(density) { 75.dp.toPx() } }
         )
     }
 
@@ -126,6 +119,14 @@ fun DiscountItem(
         state = dismissState,
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = enableSwipe,
+        onDismiss = { dismissValue ->
+            if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
+                handleSwipe()
+                coroutineScope.launch {
+                    dismissState.reset()
+                }
+            }
+        },
         modifier = modifier.onGloballyPositioned { coordinates ->
             cardBounds = coordinates.boundsInRoot()
         },
@@ -191,8 +192,8 @@ private fun DiscountSwipeBackground(
 internal fun DiscountCardContent(
     item: Discount,
     isDark: Boolean,
-    onClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val colorStops = arrayOf(
@@ -300,7 +301,7 @@ private fun DiscountDetailRow(
             modifier = Modifier.weight(0.7f)
         )
 
-        val displayComparePrice = if (comparePrice.isBlank()) stringResource(R.string.placeholder_compare_price) else comparePrice
+        val displayComparePrice = comparePrice.ifBlank { stringResource(R.string.placeholder_compare_price) }
         Text(
             text = displayComparePrice,
             textAlign = TextAlign.Right,

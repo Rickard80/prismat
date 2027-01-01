@@ -232,7 +232,8 @@ private fun AddWatchlistChip(
             Text(
                 text = stringResource(R.string.search_discount),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth())
+                modifier = Modifier.fillMaxWidth()
+            )
         },
         colors = AssistChipDefaults.assistChipColors(
             containerColor = MaterialTheme.colorScheme.primary,

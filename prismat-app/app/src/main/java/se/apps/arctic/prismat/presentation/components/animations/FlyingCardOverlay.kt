@@ -81,7 +81,7 @@ private fun FlyingCardItem(
     onArrived: () -> Unit
 ) {
     val density = LocalDensity.current
-    val spinDirection = remember(event.id) { if (event.id % 2L == 0L) 1f else -1f }
+    val spinDirection = remember(event.id) { if ((event.id % 2L) == 0L) 1f else -1f }
 
     val startCenter = Offset(
         x = event.startBoundsInRoot.center.x - rootOrigin.x,

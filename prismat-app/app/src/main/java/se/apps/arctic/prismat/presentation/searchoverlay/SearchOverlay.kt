@@ -116,10 +116,10 @@ fun SearchOverlay(
 
     val yeetTranslationX = remember(discount.id) { Animatable(0f) }
     val yeetRotation = remember(discount.id) { Animatable(-4f) }
-    val flyInOffsetY = remember(discount.id) { Animatable(if (isInspection || phase == WatchlistPreviewPhase.PINNED) 0f else -240f) }
+    val flyInOffsetY = remember(discount.id) { Animatable(if (isInspection || (phase == WatchlistPreviewPhase.PINNED)) 0f else -240f) }
     val flyInOffsetX = remember(discount.id) { Animatable(0f) }
-    val flyInRotation = remember(discount.id) { Animatable(if (isInspection || phase == WatchlistPreviewPhase.PINNED) 0f else 18f) }
-    val flyInScale = remember(discount.id) { Animatable(if (isInspection || phase == WatchlistPreviewPhase.PINNED) 1f else 0.88f) }
+    val flyInRotation = remember(discount.id) { Animatable(if (isInspection || (phase == WatchlistPreviewPhase.PINNED)) 0f else 18f) }
+    val flyInScale = remember(discount.id) { Animatable(if (isInspection || (phase == WatchlistPreviewPhase.PINNED)) 1f else 0.88f) }
 
     val effectiveBoundsForExit = if (pinnedCardBounds != Rect.Zero) pinnedCardBounds else startBoundsInRoot
 
@@ -408,7 +408,7 @@ fun SearchOverlay(
                                 else -> stringResource(R.string.watchlist_preview_matches, count)
                             }
                             Text(
-                                text = "${statusText}.",
+                                text = "$statusText.",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (count > 0) {
                                     MaterialTheme.colorScheme.primary

@@ -48,12 +48,13 @@ import se.apps.arctic.prismat.ui.theme.PrismatTheme
 
 @Composable
 fun FilterButtonIcon(filterType: FilterType, modifier: Modifier = Modifier) {
+    val iconRes = when (filterType) {
+        FilterType.ALL -> R.drawable.list_dash
+        FilterType.SELECTED -> R.drawable.square_and_pencil
+        else -> R.drawable.star_fill
+    }
     Icon(
-        painter = painterResource(id = when (filterType) {
-            FilterType.ALL -> R.drawable.list_dash
-            FilterType.SELECTED -> R.drawable.square_and_pencil
-            else -> R.drawable.star_fill
-        }),
+        painter = painterResource(id = iconRes),
         contentDescription = filterType.name,
         tint = Color.Unspecified,
         modifier = modifier.fillMaxSize(0.4f)
@@ -64,10 +65,10 @@ fun FilterButtonIcon(filterType: FilterType, modifier: Modifier = Modifier) {
 fun FilterButton(
     filterType: FilterType,
     isSelected: Boolean,
+    modifier: Modifier = Modifier,
     consumeTrigger: Long = 0L,
     onCenterPositioned: ((Offset) -> Unit)? = null,
-    onClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onClick: () -> Unit = {}
 ) {
     val isDark = isSystemInDarkTheme()
     val interactionSource = remember { MutableInteractionSource() }
@@ -144,7 +145,7 @@ fun FilterButton(
         label = "filterButtonScale"
     )
 
-    val isBulging = gulpScaleX.value != 1f || gulpScaleY.value != 1f
+    val isBulging = (gulpScaleX.value != 1f) || (gulpScaleY.value != 1f)
 
     Box(
         modifier = modifier

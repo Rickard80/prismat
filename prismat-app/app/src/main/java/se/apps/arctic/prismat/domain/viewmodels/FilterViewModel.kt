@@ -3,6 +3,7 @@ package se.apps.arctic.prismat.domain.viewmodels
 import android.content.Context
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -24,16 +25,16 @@ class FilterViewModel(
 
     var allDiscounts by mutableStateOf(allDiscounts)
     var selectedFilter by mutableStateOf(defaultFilter)
-    var selectedDiscountIds by mutableStateOf<Set<Int>>(
+    var selectedDiscountIds by mutableStateOf(
         allDiscounts.filter { it.isSelected }.map { it.id }.toSet()
     )
     var savedFreetextQueries by mutableStateOf<List<String>>(emptyList())
 
-    var selectedConsumeTrigger by mutableStateOf(0L)
-    var watchlistConsumeTrigger by mutableStateOf(0L)
+    var selectedConsumeTrigger by mutableLongStateOf(0L)
+    var watchlistConsumeTrigger by mutableLongStateOf(0L)
 
     // UI Navigation and Modal States
-    var showSearchOverlay by mutableStateOf(false)
+    var showEditWatchListItemSheet by mutableStateOf(false)
     var showWatchlistPreview by mutableStateOf(false)
     var watchlistSheetInitialText by mutableStateOf("")
     var editingQueryOldValue by mutableStateOf<String?>(null)
@@ -62,7 +63,7 @@ class FilterViewModel(
 
                 selectedFilter = try {
                     FilterType.valueOf(savedFilterStr)
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     FilterType.ALL
                 }
             }
@@ -167,7 +168,7 @@ class FilterViewModel(
         pendingDiscountForWatchlist = discount
         watchlistSheetInitialText = "" // Empty initial text when adding favorite from swipe
         editingQueryOldValue = null
-        showSearchOverlay = false
+        showEditWatchListItemSheet = false
         showWatchlistPreview = true
     }
 
@@ -193,7 +194,7 @@ class FilterViewModel(
         )
         watchlistSheetInitialText = ""
         editingQueryOldValue = null
-        showSearchOverlay = false
+        showEditWatchListItemSheet = false
         showWatchlistPreview = true
     }
 
@@ -203,7 +204,7 @@ class FilterViewModel(
         watchlistSheetInitialText = query // Prefilled with query being edited
         editingQueryOldValue = query
         showWatchlistPreview = false
-        showSearchOverlay = true
+        showEditWatchListItemSheet = true
     }
 
     fun closeWatchlistPreview() {
@@ -214,7 +215,7 @@ class FilterViewModel(
     }
 
     fun closeSearchOverlay() {
-        showSearchOverlay = false
+        showEditWatchListItemSheet = false
         pendingDiscountForWatchlist = null
         editingQueryOldValue = null
         watchlistSheetInitialText = ""
